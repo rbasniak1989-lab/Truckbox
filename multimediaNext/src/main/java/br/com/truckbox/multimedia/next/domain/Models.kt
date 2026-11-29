@@ -75,7 +75,11 @@ data class CoreInternetSharing(val naptActive: Boolean,val status: String,val ob
         }
     }
 }
-data class CloudPosition(val latitude: Double,val longitude: Double,val sampledAt: Instant,val source: String,val provider: String?,val accuracyM: Double?)
+data class CloudPosition(
+    val latitude: Double, val longitude: Double, val sampledAt: Instant,
+    val source: String, val provider: String?, val accuracyM: Double?,
+    val speedKmh: Double? = null, val headingDeg: Double? = null,
+)
 enum class Page(val title: String) {
     HOME("Home"), CONSUMPTION("Consumo"), TRIP("Viagem atual"),
     TRUCK("Caminhão e Diagnóstico"), SETTINGS("Configurações")
@@ -130,7 +134,12 @@ enum class ConnectionState(val label: String) {
     OFFLINE("Sem resposta"), BLOCKED("Aguardando contrato seguro"), DEMO("Simulado")
 }
 enum class Appearance { AUTO, NIGHT, DAY }
-data class LocalPreferences(val appearance: Appearance = Appearance.AUTO, val coreHost: String = "truckbox.local")
+data class LocalPreferences(
+    val appearance: Appearance = Appearance.AUTO,
+    val coreHost: String = "truckbox.local",
+    val mapStyles: MapStyles = MapStyles(),
+    val cartographyEnabled: Boolean = true,
+)
 fun isNight(at: Instant, appearance: Appearance): Boolean = when (appearance) {
     Appearance.NIGHT -> true
     Appearance.DAY -> false

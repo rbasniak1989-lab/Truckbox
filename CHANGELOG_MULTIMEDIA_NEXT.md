@@ -1,5 +1,13 @@
 # TruckBox Next
 
+## 0.2.7 · Cartografia, revisões de rota e validação de consumo
+
+- Mapa Android MapLibre com cartografia OpenFreeMap/OpenStreetMap, estilos diurno e noturno, controles de navegação, cache ambiente de 50 MiB e traçado de contingência. A central usa o GPS já capturado pelo Android.
+- A Cloud registra desvios sustentados, publica revisões dentro da mesma viagem e registra uso, limites e erros da HERE por veículo. Novos planos carregam o perfil rodoviário, os pontos obrigatórios e o relevo do trecho restante.
+- Previsões por relevo e histórico conservam os coeficientes. A avaliação considera a revisão, sobreposição com desvios, cobertura GPS e continuidade do PID 250. O reprocessamento mantém a versão anterior para auditoria.
+- Sincronizada a definição de `truckbox_fuel_range_metrics(uuid)` implantada para abastecimentos com o caminhão desligado.
+- Pacote da 0.2.6 mantido e `versionCode` 10. A referência de assinatura, a configuração, os limites e o rollback estão no [guia da versão](docs/multimediaNext/MAPA_RECALCULO.md).
+
 ## Cloud v2 — compatibilidade de horários com Android 8–13
 
 Ativação retornava HTTP 200 e vinculava o aparelho, mas o APK Android 13 recusava `expiresAt` com sufixo PostgreSQL `+00:00`: o `InstantPrinterParser` dessa plataforma exige `Z`. A API temporária agora normaliza os timestamps de ativação, política, lease, viagem e GPS para UTC com `Z`, preservando a fração original e os mesmos instantes. Código, vínculo, prazo e permissões mantidos; APK 0.2.0 continua válido.

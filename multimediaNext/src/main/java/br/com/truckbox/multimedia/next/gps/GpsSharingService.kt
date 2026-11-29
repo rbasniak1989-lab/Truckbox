@@ -23,6 +23,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationCompat
 import br.com.truckbox.multimedia.next.MainActivity
+import br.com.truckbox.multimedia.next.domain.CloudPosition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.util.concurrent.atomic.AtomicReference
 
 internal fun hasPreciseLocation(context: Context): Boolean = ContextCompat.checkSelfPermission(
@@ -58,6 +60,8 @@ class GpsSharingService : Service(), LocationListener {
         private const val STOP = "br.com.truckbox.multimedia.next.action.STOP_GPS"
         private val mutableState = MutableStateFlow(GpsSharingState())
         internal val state = mutableState.asStateFlow()
+        private val mutablePosition = MutableStateFlow<CloudPosition?>(null)
+        internal val position = mutablePosition.asStateFlow()
 
         internal fun start(context: Context): Boolean = runCatching {
             ContextCompat.startForegroundService(context, Intent(context, GpsSharingService::class.java))
@@ -143,7 +147,10 @@ class GpsSharingService : Service(), LocationListener {
     }
 
     override fun onProviderEnabled(provider: String) = Unit
-    override fun onProviderDisabled(provider: String) { fix.set(null) }
+    override fun onProviderDisabled(provider: String) {
+        fix.set(null)
+        mutablePosition.value = null
+    }
     @Deprecated("Recepção em versões antigas do Android")
     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
 
@@ -152,12 +159,19 @@ class GpsSharingService : Service(), LocationListener {
         var lastSample = 0L
         while (currentCoroutineContext().isActive) {
             val elapsed = SystemClock.elapsedRealtime()
-            val sample = fix.get()?.let { location ->
+            val location = fix.get()
+            val sample = location?.let {
                 gpsPoint(installId, location.time, System.currentTimeMillis(), elapsed - location.elapsedRealtimeNanos / 1_000_000,
                     location.latitude, location.longitude, location.speed.toDouble().takeIf { location.hasSpeed() },
                     location.bearing.toDouble().takeIf { location.hasBearing() }, location.altitude.takeIf { location.hasAltitude() },
                     location.accuracy.toDouble().takeIf { location.hasAccuracy() })
             }
+            mutablePosition.value = if (sample != null) CloudPosition(
+                location.latitude, location.longitude, Instant.ofEpochMilli(sample.capturedAt), GPS_SOURCE, "gps",
+                location.accuracy.toDouble().takeIf { location.hasAccuracy() && it in 0.0..100.0 },
+                (location.speed * 3.6).takeIf { location.hasSpeed() && it in 0.0..200.0 },
+                location.bearing.toDouble().takeIf { location.hasBearing() && it in 0.0..<360.0 },
+            ).takeIf { it.accuracyM != null } else null
             val capture = when {
                 !listening -> "GPS indisponível nesta central"
                 !locations.isProviderEnabled(LocationManager.GPS_PROVIDER) -> "Ative a localização da central"
@@ -224,6 +238,7 @@ class GpsSharingService : Service(), LocationListener {
     override fun onDestroy() {
         if (listening) locations.removeUpdates(this)
         scope.cancel()
+        mutablePosition.value = null
         mutableState.update { it.copy(running = false, capture = if (settings.enabled) it.capture else "Compartilhamento desativado") }
         super.onDestroy()
     }

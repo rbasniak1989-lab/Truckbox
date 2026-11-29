@@ -196,4 +196,25 @@ class CloudCoordinatorTest {
         assertThrows(IllegalArgumentException::class.java){gps.copy(latitude=999.0).domain(clock)}
         Unit
     }
+
+    @Test fun routeSurvivesConnectionLossAndReplacedOnRecoveryWithinLease()=runBlocking {
+        val old = JourneyRouteDto(id(8), "trip-1", 1, 50_000.0, "_p~iF~ps|U_ulLnnqC",
+            validUntil = clock.plusSeconds(600).toString())
+        val state = MutableStateFlow(AppState())
+        val api = Api(frame().copy(route = old))
+        val c = coordinator(api, state)
+        c.signIn("test@example.invalid", "TEST_ONLY")
+        assertEquals(id(8), state.value.route?.id)
+        api.error = IOException("TEST offline")
+        c.refresh()
+        assertEquals(ConnectionState.OFFLINE, state.value.cloud)
+        assertEquals(id(8), state.value.redacted(clock.plusSeconds(10)).route?.id)
+        assertNull(state.value.redacted(clock.plusSeconds(320)).route)
+        api.error = null
+        api.frame = frame().copy(route = old.copy(id = id(9), revision = 2))
+        c.refresh()
+        assertEquals(id(9), state.value.route?.id)
+        assertEquals(2, state.value.route?.revision)
+        Unit
+    }
 }

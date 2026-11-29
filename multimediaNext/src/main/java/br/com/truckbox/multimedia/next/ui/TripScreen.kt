@@ -12,7 +12,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.drawscope.Stroke as RouteStroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -21,8 +24,9 @@ import androidx.compose.ui.unit.sp
 import br.com.truckbox.multimedia.next.domain.*
 import java.time.Instant
 import java.util.Locale
+import br.com.truckbox.multimedia.next.gps.GpsSharingService
 
-@Composable fun TripScreen(state: AppState,now: Instant) {
+@Composable fun TripScreen(state: AppState,now: Instant, preferences: LocalPreferences = LocalPreferences(), night: Boolean = false) {
     var showJourney by remember { mutableStateOf(false) }
     var showFinance by remember { mutableStateOf(false) }
     var operational by remember { mutableStateOf(false) }
@@ -32,6 +36,9 @@ import java.util.Locale
     }
     val trip=state.trip
     val route=state.route
+    val localFix by GpsSharingService.position.collectAsState()
+    val position = localFix?.takeIf { !state.demo && it.sampledAt in now.minusSeconds(30)..now.plusSeconds(5) &&
+        (route != null || state.cloud == ConnectionState.CLOUD_AUTHENTICATED) } ?: state.gps
     val localTrip=state.localFuel?.takeIf {trip==null && it.coreUid==state.coreDeviceUid && it.fresh(now)}?.trip
     PanelCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(18.dp)) {
@@ -50,29 +57,32 @@ import java.util.Locale
             Caption(remaining?.let { "${format(it)} km restantes" } ?: "Distância restante não verificada")
         }
         route?.progressSampledAt?.let { Caption("Posição na rota consultada ${dataAge(it, now)}") }
+        if (route != null && (route.stale || state.cloud == ConnectionState.OFFLINE)) {
+            Text("Rota desatualizada · revisão ${route.revision ?: 1}", color = Orange)
+        }
     }
     Row(horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-        PanelCard(Modifier.weight(1.3f).heightIn(min=330.dp)) {
+        PanelCard(Modifier.weight(1.3f).heightIn(min=340.dp)) {
             SectionTitle("Mapa da viagem",Icons.Outlined.Map)
-            Box(Modifier.fillMaxWidth().weight(1f).heightIn(min=230.dp).background(androidx.compose.ui.graphics.Color(0xFF10191D)),contentAlignment=Alignment.Center) {
-                if (route != null) JourneyRouteDrawing(route, state.gps)
-                else Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)) {
-                    Icon(Icons.Outlined.LocationOff,null,tint=Muted,modifier=Modifier.size(44.dp))
-                    Text("Traçado indisponível")
-                    Caption("Aguardando rota vinculada no canal autorizado da Cloud")
-                    state.gps?.let {gps->
-                        Text("Última posição recebida da Cloud",fontWeight=FontWeight.Bold)
-                        Text("${format(gps.latitude,5)}, ${format(gps.longitude,5)}")
-                        Caption("Captura: ${gps.sampledAt}")
-                        Caption("Origem: ${gps.source} · ${gps.provider ?: "Provedor não informado"}")
-                        Caption("Precisão informada: ${format(gps.accuracyM) ?: "—"} m · não verificada fisicamente")
-                    } ?: Caption("Sem posição recebida da Cloud")
+            Box(Modifier.fillMaxWidth().height(284.dp).background(Color(0xFF10191D)),contentAlignment=Alignment.Center) {
+                if (!state.demo && preferences.cartographyEnabled && (route != null || position != null)) {
+                    val styles = preferences.mapStyles
+                    CartographicJourneyMap(route, position, if (night) styles.night else styles.day) {
+                        SimplifiedJourneyMap(route, position)
+                    }
+                } else {
+                    SimplifiedJourneyMap(route, position)
                 }
             }
             if (route != null) {
                 Caption("${format(route.distanceM / 1000, 1)} km no traçado${route.provider?.let { " · $it" }.orEmpty()}")
-                Caption("Laranja · planejado${if (route.driven.isNotEmpty()) "   Branco · percorrido" else ""}")
-                state.gps?.let { Caption("Última posição recebida · ${dataAge(it.sampledAt, now)} · ${it.source}") }
+                Caption("Azul · restante   Cinza · percorrido")
+            }
+            position?.let { Caption("Posição · ${dataAge(it.sampledAt, now)} · ${it.source}") }
+            val uri = LocalUriHandler.current
+            when (route?.provider) {
+                "HERE" -> TextButton(onClick = { uri.openUri("https://legal.here.com/terms/general-content-supplier/terms-and-notices/") }) { Text("Rota e relevo © HERE") }
+                "GOOGLE" -> Caption("Rota © Google")
             }
         }
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -95,7 +105,7 @@ import java.util.Locale
     PanelCard(Modifier.fillMaxWidth()) {
         SectionTitle("Pedágios da operação",Icons.Outlined.PinDrop)
         if (route?.tolls.isNullOrEmpty()) Caption("Nenhuma praça informada para exibir.")
-        else route?.tolls?.forEach { Text(it.name) }
+        else route.tolls.forEach { Text(it.name) }
     }
     if(state.financialAllowed) PanelCard(Modifier.fillMaxWidth().testTag("financial-card"),accent=true) {
         SectionTitle("Resultado da viagem",Icons.Outlined.AccountBalanceWallet)
@@ -117,9 +127,27 @@ import java.util.Locale
     if(showJourney && state.journeyAllowed) JourneyDialog(state.journey,state.demo) {showJourney=false}
 }
 
+@Composable private fun SimplifiedJourneyMap(route: JourneyRoute?, gps: CloudPosition?) {
+    if (route == null) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Outlined.LocationOff, null, tint = Muted, modifier = Modifier.size(36.dp))
+            Text("Traçado indisponível")
+            if (gps != null) Caption("${format(gps.latitude, 5)}, ${format(gps.longitude, 5)}")
+        }
+        return
+    }
+    Box(Modifier.fillMaxSize()) {
+        JourneyRouteDrawing(route, gps)
+        Caption("Traçado simplificado", Modifier.align(Alignment.BottomStart).padding(10.dp))
+    }
+}
+
 @Composable private fun JourneyRouteDrawing(route: JourneyRoute, gps: CloudPosition?) {
     val planned = route.points
-    val extent = remember(route) { planned + route.driven.flatten() }
+    val lines = remember(route) { route.mapLines() }
+    val extent = remember(route, gps?.latitude, gps?.longitude) {
+        planned + route.driven.flatten() + listOfNotNull(gps?.let { RoutePosition(it.latitude, it.longitude) })
+    }
     val x0 = extent.minOf { it.longitude }
     val x1 = extent.maxOf { it.longitude }
     val y0 = extent.minOf { it.latitude }
@@ -141,8 +169,8 @@ import java.util.Locale
                 if (index == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y)
             }
         }
-        drawPath(line(planned), Orange, style = RouteStroke(3.dp.toPx()))
-        route.driven.forEach { drawPath(line(it), androidx.compose.ui.graphics.Color.White, style = RouteStroke(2.dp.toPx())) }
+        lines.traveled.forEach { drawPath(line(it), Color(0xFF858B94), style = RouteStroke(3.dp.toPx())) }
+        drawPath(line(lines.remaining), Color(0xFF227AF4), style = RouteStroke(4.dp.toPx()))
         route.tolls.forEach { toll ->
             toll.position?.let { position ->
                 val at = xy(position.latitude, position.longitude)
@@ -153,7 +181,17 @@ import java.util.Locale
         drawCircle(Orange, 6.dp.toPx(), xy(end.latitude, end.longitude))
         gps?.let {
             val at = xy(it.latitude, it.longitude)
-            if (at.x in 0f..size.width && at.y in 0f..size.height) drawCircle(androidx.compose.ui.graphics.Color.Cyan, 5.dp.toPx(), at)
+            val r = 8.dp.toPx()
+            if (it.headingDeg == null) drawCircle(Color(0xFF227AF4), r, at)
+            else rotate(it.headingDeg.toFloat(), at) {
+                drawPath(Path().apply {
+                    moveTo(at.x, at.y - r)
+                    lineTo(at.x + r, at.y + r)
+                    lineTo(at.x, at.y + r / 2)
+                    lineTo(at.x - r, at.y + r)
+                    close()
+                }, Color(0xFF227AF4))
+            }
         }
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.truckbox.multimedia.next.BuildConfig
@@ -111,6 +112,7 @@ private val sections=listOf("Geral","Veículo e perfil","Módulos e permissões"
         Caption("Automático 18h–6h · America/Sao_Paulo · brilho noturno solicitado de 12% quando suportado")
         Caption("Preferências locais persistidas; não alteram permissões da Cloud.")
     }
+    if (section == 5) CartographySettings(preferences, onPreferences, state.demo)
     if(section==6 || section==0) PanelCard(Modifier.fillMaxWidth()) {
         SectionTitle("Atualizações",Icons.Outlined.SystemUpdate)
         Text("App ${BuildConfig.VERSION_NAME} · ${BuildConfig.FLAVOR}")
@@ -128,6 +130,39 @@ private val sections=listOf("Geral","Veículo e perfil","Módulos e permissões"
         Caption("Core coleta; Motorista registra e transmite; Cloud gerencia operações e permissões; Multimídia acompanha.")
         Caption("Oxanium e Inter · SIL Open Font License 1.1. Licenças incluídas em assets/licenses.")
         Caption("Integração de campo e hardware real ainda não verificados. Nenhum status de app comercial pronto.")
+    }
+}
+
+@Composable
+private fun CartographySettings(preferences: LocalPreferences, onPreferences: (LocalPreferences) -> Unit, demo: Boolean) {
+    val context = LocalContext.current
+    var day by remember(preferences.mapStyles.day) { mutableStateOf(preferences.mapStyles.day) }
+    var night by remember(preferences.mapStyles.night) { mutableStateOf(preferences.mapStyles.night) }
+    var status by remember { mutableStateOf<String?>(null) }
+    PanelCard(Modifier.fillMaxWidth()) {
+        SectionTitle("Cartografia", Icons.Outlined.Map)
+        ChoiceRow(listOf("Mapa", "Traçado simplificado"), if (preferences.cartographyEnabled) 0 else 1,
+            { onPreferences(preferences.copy(cartographyEnabled = it == 0)) })
+        OutlinedTextField(day, { day = it.trim().take(512) }, Modifier.fillMaxWidth(),
+            label = { Text("Estilo diurno · URL HTTPS") }, singleLine = true, isError = !validMapStyle(day))
+        OutlinedTextField(night, { night = it.trim().take(512) }, Modifier.fillMaxWidth(),
+            label = { Text("Estilo noturno · URL HTTPS") }, singleLine = true, isError = !validMapStyle(night))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { onPreferences(preferences.copy(mapStyles = MapStyles(day, night))) },
+                enabled = validMapStyle(day) && validMapStyle(night)) { Text("Aplicar estilos") }
+            TextButton(onClick = {
+                day = MapStyles.DEFAULT_DAY
+                night = MapStyles.DEFAULT_NIGHT
+                onPreferences(preferences.copy(mapStyles = MapStyles()))
+            }) { Text("Usar OpenFreeMap") }
+            TextButton(enabled = !demo, onClick = {
+                clearCartographyCache(context) { ok ->
+                    status = if (ok) "Cache cartográfico limpo" else "Cache cartográfico indisponível"
+                }
+            }) { Text("Limpar cache dos mapas") }
+        }
+        Caption("Cache de até 50 MiB para áreas visualizadas.")
+        status?.let { Caption(it) }
     }
 }
 @Composable private fun PermissionLine(title: String,allowed: Boolean,status: String) {

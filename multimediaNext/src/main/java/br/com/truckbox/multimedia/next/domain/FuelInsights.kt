@@ -60,6 +60,7 @@ data class JourneyRoute(
     val elevation: List<ElevationPoint> = emptyList(),
     val driven: List<List<RoutePosition>> = emptyList(),
     val provider: String? = null, val durationSeconds: Long? = null,
+    val stale: Boolean = false,
 )
 
 data class FuelHorizon(

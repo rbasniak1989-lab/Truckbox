@@ -10,7 +10,7 @@ import javax.net.ssl.HttpsURLConnection
 internal const val GPS_INTERVAL_MS = 10_000L
 internal const val GPS_MAX_AGE_MS = 30_000L
 internal const val GPS_QUEUE_LIMIT = 4_320
-private const val GPS_SOURCE = "ANDROID_MULTIMEDIA"
+internal const val GPS_SOURCE = "ANDROID_MULTIMEDIA"
 private const val GPS_PATH = "/functions/v1/truckbox-gps"
 
 internal class GpsCredentials(val deviceUid: String, val token: String) {

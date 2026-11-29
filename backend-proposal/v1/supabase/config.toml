@@ -5,3 +5,7 @@ project_id = "truckbox-multimedia-next"
 verify_jwt = false # Auth/session/RSA or expiring test credential/RSA checked in function; no public fallback.
 import_map = "./functions/multimedia-next-v1/deno.json"
 entrypoint = "./functions/multimedia-next-v1/index.ts"
+
+[functions.truckbox-trip-v1]
+verify_jwt = false # Driver credentials and the internal Vault challenge are checked by the function and its RPCs.
+entrypoint = "./functions/truckbox-trip-v1/index.ts"

@@ -1,7 +1,13 @@
 export type Point = Readonly<{lat: number; lon: number; altitudeM?: number}>;
 export type TruckProfile = Readonly<{
   heightCm: number; widthCm: number; lengthCm: number; grossKg: number; weightKg: number; axles: number;
+  weightPerAxleKg?: number;
 }>;
+export type Waypoint = Readonly<{label: string; lat: number; lon: number}>;
+export type HereAccounting = {
+  reserve(kind: 'ROUTE' | 'GEOCODE', elevation: boolean): Promise<string>;
+  finish(id: string, httpStatus: number | null, error: string | null): Promise<void>;
+};
 type Json = Record<string,unknown>;
 const object=(v: unknown): Json => v && typeof v==='object' && !Array.isArray(v)?v as Json:{};
 const array=(v: unknown): unknown[] => Array.isArray(v)?v:[];
@@ -12,15 +18,17 @@ const degrees=Math.PI/180;
 export class RouteError extends Error {
   readonly code: string;
   readonly status: number;
-  constructor(code: string,status=422) {super(code);this.code=code;this.status=status;}
+  readonly retryAfter: number;
+  constructor(code: string,status=422,retryAfter=0) {super(code);this.code=code;this.status=status;this.retryAfter=retryAfter;}
 }
 
 export function profile(v: unknown): TruckProfile {
-  const {heightCm,widthCm,lengthCm,grossKg,weightKg,axles}=object(v);
+  const {heightCm,widthCm,lengthCm,grossKg,weightKg,axles,weightPerAxleKg}=object(v);
   if(!integer(heightCm,100,550)||!integer(widthCm,100,450)||!integer(lengthCm,250,3600)||
-     !integer(grossKg,3000,120000)||!integer(weightKg,2000,grossKg)||!integer(axles,2,12))
+     !integer(grossKg,3000,120000)||!integer(weightKg,2000,grossKg)||!integer(axles,2,12)||
+     (weightPerAxleKg!==undefined&&!integer(weightPerAxleKg,1000,30000)))
     throw new RouteError('invalid_truck_profile',400);
-  return {heightCm,widthCm,lengthCm,grossKg,weightKg,axles};
+  return {heightCm,widthCm,lengthCm,grossKg,weightKg,axles,...(weightPerAxleKg===undefined?{}:{weightPerAxleKg})};
 }
 
 function point(lat: unknown,lon: unknown): Point|null {
@@ -210,65 +218,120 @@ export class HereTruckRouter {
   private readonly fetcher: typeof fetch;
   constructor(key: string,fetcher: typeof fetch=fetch) {this.key=key;this.fetcher=fetcher;}
   get configured(): boolean {return this.key.length>0;}
-  private async json(host: string,path: string,params: Record<string,string>,via: Point[]=[]): Promise<Json> {
+  private async json<T>(host: string,path: string,params: Record<string,string>,via: readonly Point[],
+    accounting: HereAccounting | undefined,parse: (data: Json) => T): Promise<T> {
     const url=new URL('https://'+host+path);
     url.search=new URLSearchParams({...params,apiKey:this.key}).toString();
     for(const waypoint of via)url.searchParams.append('via',waypoint.lat+','+waypoint.lon);
-    const result=await this.fetcher(url,{redirect:'error',signal:AbortSignal.timeout(9000)});
-    if(!result.ok)throw new RouteError('route_provider_unavailable',503);
-    const data=await result.text();
-    if(data.length>6_000_000)throw new RouteError('invalid_provider_response',502);
-    return object(JSON.parse(data));
+    const isRoute = path === '/v8/routes';
+    const reservation = await accounting?.reserve(isRoute ? 'ROUTE' : 'GEOCODE', isRoute);
+    let status: number | null = null;
+    let error: string | null = null;
+    try {
+      const result=await this.fetcher(url,{redirect:'error',signal:AbortSignal.timeout(9000)});
+      status=result.status;
+      if (status === 429) {
+        const header = result.headers.get('retry-after');
+        const seconds = header == null ? 0 : /^\d+$/.test(header) ? Number(header) : (Date.parse(header) - Date.now()) / 1000;
+        throw new RouteError('here_rate_limited', 429, Number.isFinite(seconds) ? Math.max(0, Math.min(86400, Math.ceil(seconds))) : 0);
+      }
+      if(!result.ok)throw new RouteError('route_provider_unavailable',503);
+      const data=await result.text();
+      if(data.length>6_000_000)throw new RouteError('invalid_provider_response',502);
+      return parse(object(JSON.parse(data)));
+    } catch (e) {
+      const failure = e instanceof RouteError ? e : new RouteError(status === null ? 'here_network_error' : 'invalid_provider_response', 503);
+      error = failure.code;
+      throw failure;
+    } finally {
+      if (reservation) await accounting?.finish(reservation,status,error).catch(() => {});
+    }
   }
-  private async geocode(query: string): Promise<Point> {
+  private async geocode(query: string, accounting?: HereAccounting): Promise<Point> {
     const match=/^(-?\d{1,2}(?:\.\d{1,8})?),\s*(-?\d{1,3}(?:\.\d{1,8})?)$/.exec(query);
     if(match) {
       const p=point(Number(match[1]),Number(match[2]));
       if(brazil(p))return p;
       throw new RouteError('route_address_not_found');
     }
-    const data=await this.json('geocode.search.hereapi.com','/v1/geocode',{q:query,in:'countryCode:BRA',limit:'1'});
-    const item=object(array(data.items)[0]),loc=object(item.position);
-    const p=point(loc.lat,loc.lng);
-    if(!brazil(p)||!['houseNumber','place','street','locality'].includes(String(item.resultType)))
-      throw new RouteError('route_address_not_found');
-    return p;
+    return this.json('geocode.search.hereapi.com','/v1/geocode',{q:query,in:'countryCode:BRA',limit:'1'},[],accounting,data=>{
+      const item=object(array(data.items)[0]),loc=object(item.position);
+      const p=point(loc.lat,loc.lng);
+      if(!brazil(p)||!['houseNumber','place','street','locality'].includes(String(item.resultType)))
+        throw new RouteError('route_address_not_found');
+      return p;
+    });
   }
-  async plan(context: Json,request: Json,truck: TruckProfile) {
+  async resolveWaypoints(raw: unknown, accounting?: HereAccounting): Promise<Waypoint[]> {
+    if (!Array.isArray(raw) || raw.length > 5) throw new RouteError('invalid_waypoints');
+    return Promise.all(raw.map(async entry => {
+      const name = label(typeof entry === 'string' ? entry : object(entry).label);
+      if (!name) throw new RouteError('invalid_waypoints');
+      const location = typeof entry === 'string' ? await this.geocode(name, accounting) : point(object(entry).lat, object(entry).lon);
+      if (!brazil(location)) throw new RouteError('invalid_waypoints');
+      return { label: name, lat: location.lat, lon: location.lon };
+    }));
+  }
+
+  async plan(context: Json,request: Json,truck: TruckProfile,accounting?: HereAccounting) {
     if(!this.key)throw new RouteError('truck_routing_not_configured',503);
     const origin=request.useGps===true?'Posição do caminhão':label(request.origin)??label(context.origin);
     const destination=label(request.destination)??label(context.destination);
     if(!origin||!destination)throw new RouteError('missing_route_address',400);
     const gps=object(context.gps),fix=point(gps.lat,gps.lon);
     if(request.useGps===true&&!brazil(fix))throw new RouteError('fresh_gps_required');
-    const viaLabels=array(request.waypoints).map(x=>String(x));
-    const [from,to,...via]=await Promise.all([request.useGps===true?fix!:this.geocode(origin),this.geocode(destination),...viaLabels.map(x=>this.geocode(x))]);
+    const destinationFix = object(context.destinationFix);
+    const confirmedDestination = point(destinationFix.lat, destinationFix.lon);
+    const [from,to,via]=await Promise.all([
+      request.useGps===true ? fix! : this.geocode(origin,accounting),
+      brazil(confirmedDestination) ? confirmedDestination : this.geocode(destination,accounting),
+      this.resolveWaypoints(request.waypoints??[],accounting),
+    ]);
     const alternatives=integer(request.alternatives,0,3)?request.alternatives:1;
-    const data=await this.json('router.hereapi.com','/v8/routes',{
-      transportMode:'truck',routingMode:'fast',origin:from.lat+','+from.lon,destination:to.lat+','+to.lon,
+    const heading=gps.headingDeg;
+    const course=request.useGps===true&&typeof heading==='number'&&heading>=0&&heading<360
+      ? ';course='+Math.round(heading)%360+';minCourseDistance=50' : '';
+    const blocked = array(context.avoidSegments).filter((id): id is string =>
+      typeof id === 'string' && /^here:cm:segment:[0-9]+(#[+-])?$/.test(id)).slice(0,100);
+    return this.json('router.hereapi.com','/v8/routes',{
+      transportMode:'truck',routingMode:'fast',origin:from.lat+','+from.lon+course,destination:to.lat+','+to.lon,
       return:'summary,polyline,tolls,elevation,routeLabels',currency:'BRL',lang:'pt-BR',
       'vehicle[height]':String(truck.heightCm),'vehicle[width]':String(truck.widthCm),'vehicle[length]':String(truck.lengthCm),
       'vehicle[grossWeight]':String(truck.grossKg),'vehicle[currentWeight]':String(truck.weightKg),
       'vehicle[axleCount]':String(truck.axles),alternatives:String(alternatives),
-    },via);
+      ...(truck.weightPerAxleKg===undefined ? {} : {'vehicle[weightPerAxle]':String(truck.weightPerAxleKg)}),
+      ...(blocked.length ? {'avoid[segments]':blocked.join(',')} : {}),
+      ...(request.automatic===true ? {departureTime:new Date().toISOString()} : {}),
+    },via,accounting,data=>this.routeVariants(data,truck,origin,destination,to,from,via,alternatives,blocked,
+      request.automatic===true));
+  }
+
+  private routeVariants(data: Json,truck: TruckProfile,origin: string,destination: string,to: Point,from: Point,
+    via: Waypoint[],alternatives: number,blocked: string[],automatic: boolean) {
     const variants=array(data.routes).map(object);
-    const routes: ReturnType<typeof normalizeHereRoute>[]=[];
+    const routes: (ReturnType<typeof normalizeHereRoute> & {navigation:{vehicle:TruckProfile;destination:Point;waypoints:Waypoint[]}})[]=[];
     const seen=new Set<string>();
     for(const variant of variants) {
       if(routes.length>=1+alternatives)break;
       try {
-        if(via.length) {
-          const sections=array(variant.sections).map(object);
-          const matched=sections.map(s=>object(object(s.arrival).place)).filter(s=>integer(s.waypoint,0,via.length-1));
-          if(matched.length!==via.length||matched.some((s,i)=>{
-            const loc=object(s.location), p=point(loc.lat,loc.lng);
-            return s.waypoint!==i||!p||metres(p,via[i])>3000;
-          }))continue;
+        const sections=array(variant.sections).map(object);
+        if (blocked.length && [variant,...sections].some(part => array(part.notices).map(object).some(notice =>
+          typeof notice.code === 'string' && /violatedAvoid|avoid.*violat/i.test(notice.code)))) continue;
+        const matched=sections.map(s=>object(object(s.arrival).place)).filter(s=>integer(s.waypoint,0,via.length-1));
+        const waypoints = matched.map((s,i) => {
+          const loc=object(s.location), p=point(loc.lat,loc.lng);
+          return s.waypoint===i&&p&&metres(p,via[i])<=3000 ? {label:via[i].label,lat:p.lat,lon:p.lon} : null;
+        });
+        if (matched.length!==via.length || waypoints.some(w=>w===null)) continue;
+        if (automatic) {
+          const start = sections[0] && decodeHereGeometry(sections[0].polyline)[0];
+          if (!start || metres(start,from)>250) continue;
         }
         const route=normalizeHereRoute({routes:[variant]},truck,origin,destination);
+        if (automatic && !('elevation' in route)) continue;
         if(seen.has(route.polyline))continue;
         seen.add(route.polyline);
-        routes.push(route);
+        routes.push({...route,navigation:{vehicle:truck,destination:to,waypoints:waypoints.filter(w=>w!==null)}});
       } catch(e) {if(!(e instanceof RouteError))throw e;}
     }
     if(!routes.length)throw new RouteError(via.length?'waypoints_unconfirmed':variants.length?'truck_route_restriction':'route_not_found');

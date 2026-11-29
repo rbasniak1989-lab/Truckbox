@@ -1,5 +1,6 @@
 import {sha256,uuid} from './security.ts';
 import {HereTruckRouter,profile,RouteError} from './truck-route.ts';
+import type {RouteOperations} from './route-operations.ts';
 
 type Json = Record<string,unknown>;
 type DriverRpc=(uid: string,hash: string,action: string,payload: Json)=>Promise<Json>;
@@ -47,11 +48,13 @@ async function readBody(req: Request): Promise<Json> {
 }
 
 export function createDriverTripApp(rpc: DriverRpc,router: HereTruckRouter,retentionHours: number,
-  now: ()=>Date=()=>new Date()) {
+  now: ()=>Date=()=>new Date(),routeOps?: RouteOperations) {
   const retentionConfigured=Number.isFinite(retentionHours)&&retentionHours>=1&&retentionHours<=720;
   return async(req: Request): Promise<Response>=>{
     try {
-      if(req.method==='GET'&&new URL(req.url).pathname.endsWith('/health')) {
+      const path = new URL(req.url).pathname;
+      if (path.endsWith('/internal/reroute') && routeOps) return routeOps.reroute(req,router,retentionHours);
+      if(req.method==='GET'&&path.endsWith('/health')) {
         const ready=router.configured&&retentionConfigured;
         return json(ready?200:503,{ready,hereCredentialConfigured:router.configured,retentionConfigured});
       }
@@ -98,10 +101,19 @@ export function createDriverTripApp(rpc: DriverRpc,router: HereTruckRouter,reten
         const common={tripClientUid,clientId,requestHash};
         const existing=await rpc(uid,hash,'get_route_batch',common);
         if(existing.found===true)return json(200,existing);
-        const context=await rpc(uid,hash,'reserve_route',{tripClientUid});
-        const routes=await router.plan(context,{origin,destination,useGps,alternatives,waypoints},truck);
-        return json(200,await rpc(uid,hash,'save_routes',{...common,routes,appliedWaypoints:waypoints,
-          validUntil:new Date(now().getTime()+retentionHours*3600000).toISOString()}));
+        const context=routeOps ? await routeOps.reserveManual(uid,hash,common) : await rpc(uid,hash,'reserve_route',{tripClientUid});
+        if (context.found===true) return json(200,context);
+        const [truckId,leaseId,kind]=[context.truckId,context.leaseId,context.kind];
+        const leased=uuid(truckId)&&uuid(leaseId)&&(kind==='INITIAL_ROUTE'||kind==='MANUAL_REROUTE');
+        if (routeOps&&!leased) throw new RouteError('route_service_unavailable',503);
+        try {
+          const accounting=routeOps&&leased ? routeOps.accounting(truckId,kind) : undefined;
+          const routes=await router.plan(context,{origin,destination,useGps,alternatives,waypoints},truck,accounting);
+          return json(200,await rpc(uid,hash,'save_routes',{...common,routes,appliedWaypoints:waypoints,
+            validUntil:new Date(now().getTime()+retentionHours*3600000).toISOString()}));
+        } finally {
+          if (routeOps&&leased) await routeOps.finishManual(truckId,clientId,leaseId).catch(() => {});
+        }
       }
       return json(404,{error:'unknown_action'});
     } catch(e) {

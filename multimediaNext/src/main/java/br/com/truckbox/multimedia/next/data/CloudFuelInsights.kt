@@ -77,7 +77,7 @@ data class JourneyRouteDto(
     val remainingM: Double? = null, val progressSampledAt: String? = null,
     val elevation: List<ElevationPointDto>? = null,
     val drivenPolylines: List<String>? = null,
-    val provider: String? = null, val durationSec: Long? = null,
+    val provider: String? = null, val durationSec: Long? = null, val stale: Boolean? = null,
 ) {
     fun domain(trip: String, received: Instant): JourneyRoute {
         require(tripId == trip && id?.let(UUID_PATTERN::matches) == true)
@@ -98,7 +98,7 @@ data class JourneyRouteDto(
             remainingM?.takeIf { it in 0.0..distance && progressAt != null }, progressAt, profile,
             drivenPolylines.orEmpty().takeIf { it.size <= 32 && it.sumOf(String::length) <= 42_000 }
                 .orEmpty().mapNotNull { runCatching { decodeRoute(it) }.getOrNull() },
-            provider?.takeIf { it in setOf("HERE", "GOOGLE") }, durationSec?.takeIf { it in 1..1_209_600 })
+            provider?.takeIf { it in setOf("HERE", "GOOGLE") }, durationSec?.takeIf { it in 1..1_209_600 }, stale == true)
     }
 }
 

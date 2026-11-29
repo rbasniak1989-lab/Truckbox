@@ -66,14 +66,16 @@ data class CloudJourneyDto(val reference: String?=null,val drivingSeconds: Long?
         return JourneyView(Instant.parse(requireNotNull(reference)),JourneySummary(values[0],values[1],values[2],values[3],values[4]))
     }
 }
-data class CloudGpsDto(val latitude: Double?=null,val longitude: Double?=null,val sampledAt: String?=null,val source: String?=null,val provider: String?=null,val accuracyM: Double?=null,val verification: String?=null) {
+data class CloudGpsDto(val latitude: Double?=null,val longitude: Double?=null,val sampledAt: String?=null,val source: String?=null,val provider: String?=null,val accuracyM: Double?=null,val verification: String?=null,
+    val speedKmh: Double? = null, val headingDeg: Double? = null) {
     fun domain(now: Instant): CloudPosition {
         val lat=requireNotNull(latitude);val lon=requireNotNull(longitude);val sampled=Instant.parse(requireNotNull(sampledAt))
         require(lat.isFinite() && lon.isFinite() && lat in -90.0..90.0 && lon in -180.0..180.0)
         require(!sampled.isAfter(now.plusSeconds(60)) && !source.isNullOrBlank() && source.length<=80 && (provider==null || provider.length<=80))
         require(accuracyM==null || (accuracyM.isFinite() && accuracyM>=0))
         require(verification=="RECEIVED_NOT_PHYSICALLY_VERIFIED")
-        return CloudPosition(lat,lon,sampled,source,provider,accuracyM)
+        return CloudPosition(lat,lon,sampled,source,provider,accuracyM,
+            speedKmh?.takeIf { it in 0.0..200.0 }, headingDeg?.takeIf { it in 0.0..<360.0 })
     }
 }
 data class CloudSnapshotDto(val contractVersion: Int?=null,val scope: CloudScopeDto?=null,val policy: CloudPolicyDto?=null,val requestNonce: String?=null,

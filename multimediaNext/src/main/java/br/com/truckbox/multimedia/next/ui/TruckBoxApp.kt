@@ -81,7 +81,7 @@ import java.time.format.DateTimeFormatter
                         when(page) {
                             Page.HOME -> Unit
                             Page.CONSUMPTION -> ConsumptionScreen(state,now)
-                            Page.TRIP -> TripScreen(state,now)
+                            Page.TRIP -> TripScreen(state,now,preferences,night)
                             Page.TRUCK -> TruckScreen(state,now)
                             Page.SETTINGS -> SettingsScreen(state,preferences,onPreferences,now,onCoreRetry,cloudUi,onCloudSignIn,onCloudSignOut,onCloudRefresh,onCloudTestActivate)
                         }
