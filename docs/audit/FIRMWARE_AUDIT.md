@@ -67,3 +67,18 @@ A Rev. B1 documenta FRAM e microSD no SPI do **Core** e problemas nos footprints
 | Gateway local dedicado ou revisão de placa | Armazenamento industrial ≥8 GB úteis e alimentação supervisionada. Só protege a perda de LAN se receber e persistir os fatos já na origem ou por enlace alternativo ensaiado. Homologar também o armazenamento de GPS/financeiro em seus próprios produtores. | 60–160 por gateway, ou BOM e custos de engenharia de nova revisão a cotar |
 
 Faixas são orçamentos para ensaio, sem cotação vinculante, instalação, tributos e paradas. Escolher combinações pela falha coberta. Na perda **Core→Link**, o Core conserva as janelas desde o barramento. Na perda **Link→cloud**, Link mantém a fila e confirma localmente somente depois da escrita durável. Uma alternativa a duas mídias grandes é o Core reter os fatos até receber o recibo remoto repassado pelo Link. Ela exige canal de retorno durável e reserva própria para o que nasce no Link e no Android. Após **corte de ignição**, interromper em bancada antes/depois do append, flush, ACK local, commit remoto e checkpoint. Verificar CRC/hash/seq e saldo a cada retomada. Contabilizar explicitamente a janela ainda em RAM no instante do corte. Reservas críticas e alerta por horas restantes precedem qualquer esgotamento. Registrar e sinalizar descarte de classe não crítica sob política aprovada. Falha de alimentação/pinagem que inviabilize a mídia mantém o teste físico aberto e leva a corrigir a placa em bancada ou selecionar gateway. O ensaio de barramento é passivo.
+
+## Coleta em campo para a revisão 007
+
+A partida T07 às 20:10:41,919 UTC, já confrontada com a linha da viagem, tem `time_valid=false` e `offline_time_quality=BOOT_UPTIME_ONLY` no envelope consultado. O instante de chegada ao servidor não estabelece instante do PID 250. Manter a âncora condicional e preservar os fatos originais.
+
+O operador pode preencher uma linha por componente estacionado em conexão local autorizada. Usar a tela de status ou a rota **somente leitura já disponível na versão instalada**. A base versionada documenta `GET /api/health` e `GET /api/state` e o suporte relatou status no Link. Colher exclusivamente os campos abaixo. Se a interface não fornecer o digest, registrar “indisponível” e solicitar associação com o manifesto assinado do mantenedor.
+
+| Componente | Data UTC | Papel / pacote | Versão/compilação | Hash SHA-256 e vínculo com distribuição | Informação adicional |
+|---|---|---|---|---|---|
+| Core | a colher | Core | versão, build, slot | imagem e commit | boot, qualidade da hora, contador de fila e capacidade útil |
+| Link | a colher | Link | versão, build, slot | imagem e commit | ACK local/remoto por fluxo, idade e ocupação |
+| Motorista | a colher | package do instalado | versionName / versionCode | APK e certificado de assinatura | origem de distribuição |
+| Multimídia | a colher | package do instalado | versionName / versionCode | APK e certificado de assinatura | variante e canal de atualização |
+
+O relatório público recebe os campos redigidos. Excluir identificadores do equipamento e das contas, SSID, endereços, localização e tokens da coleta compartilhada. [Registro anterior das versões](#versões-de-campo-e-captura-do-manifesto)

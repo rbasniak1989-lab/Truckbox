@@ -89,3 +89,19 @@ Em 08/12/2026, o novo ensaio rodou em PostgreSQL local 16.2, em socket privado. 
 Para reproduzir, usar o ambiente descrito acima e executar `sh lab/run.sh review_005`. A extração SQL da soma por janelas foi executada em transações de leitura com timeout de 1,2 s e limite por viagem. Em réplica, usar `psql -v start_minute=... -v end_at=... -f lab/review_005_fuel_extract.sql` com UTC. Os pares de início e corte são T04 (04/12 11:00, 04/12 17:19:09,580), T05 (05/12 14:53, 05/12 19:43:45,220), T07 (07/12 20:10, 08/12 13:35:03,514). Usar literais ISO de 2026 com ponto decimal e sufixo Z. Confirmar uma viagem por minuto e menos de 6.501 envelopes para interpretar o resultado. [Extração](lab/review_005_fuel_extract.sql)
 
 **Homologação para cinco — pendente.** Os testes acima não percorrem TLS/Edge/PG 17.11/RLS/objetos no mesmo caminho. Permanecem abertos bancada física B1 por classe e falha, controle de acesso de duas frotas, ensaio misto de 24 h, 5 × 24 h de replay sob tráfego comercial, restauração externa e ciclo de campo autorizado. Registrar separadamente em nova entrada a versão, dataset, duração, p95/p99, falhas, custo e decisão para cada critério. [Matriz e patamares](IMPLEMENTATION_PLAN.md#aceitação-para-cinco-e-promoção-pelo-primeiro-caminhão)
+
+<a id="ensaio-008"></a>
+
+## Ensaio da revisão 008 — cinco veículos, backup e custo
+
+Em 08/12/2026 o ensaio criou uma origem, uma base anterior e um destino SQLite distintos em diretório temporário local. Cinco produtores emitiram 43.200 janelas de 10 s em 24 h simuladas. A base cobria 12 h. O arquivo continha 143 incrementos posteriores de cinco minutos. O último intervalo já confirmado na origem ficou apenas no spool, simulando a falha antes da cópia seguinte.
+
+| Verificação executada | Resultado |
+|---|---|
+| Restaurar base + incrementos e reoferecer o último intervalo duas vezes | 43.050 janelas restauradas do arquivo e 150 do spool. Hash final de fatos e operações igual ao da origem. As 150 reofertas duplicadas preservaram 120 operações financeiras únicas, total de 36.000 centavos sintéticos. |
+| Integridade e retenção | Objeto com checksum divergente recusado. Aos 89 dias a chave recebeu a prova existente. Aos 91 dias a oferta foi retida para conciliação apesar de relógio do cliente incorreto. Consulta pela outra frota não recuperou o recibo no fixture. |
+| Limites da medição | 0,477 s no host para restaurar base + posteriores, reaplicar e conferir. Os cinco minutos de exposição foram definidos pela injeção de falha. Não se mediu SLA, transferência entre provedores, recuperação de credenciais, B1 física, bloqueio de escrita de terceiros ou RTO real. O cálculo em BRL inclui capacidade e restore que a operação ainda precisa contratar e provar. |
+
+Reproduzir com `python3 docs/audit/lab/budget_restore.py`. A prova executa somente em arquivos locais. Repetir com PG 17.11, Edge, TLS, RLS, objetos reais, manifesto autenticado e restauração independente, inclusive falta da última mídia do caminhão. Acrescentar falha de exportação enquanto o provedor está fora e confrontar custos com a planilha. O lote de 5 min de cópia não altera o prazo do ACK da telemetria viva. [Código](lab/budget_restore.py) · [Resultado bruto](evidence/budget-restore.json) · [Premissas financeiras](lab/budget-inputs.json)
+
+Cinco regressões do orçamento passaram em Python. Cobrem arredondamento de blocos, custo fixo e marginal, rateio de CA, carga de replay, mínimo HERE, proteção externa, linhas em reais e travessia do teto no choque combinado. [Teste reproduzível](lab/test_budget_brl.py)

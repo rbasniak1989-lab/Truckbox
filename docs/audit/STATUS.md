@@ -31,3 +31,15 @@ Revisão de 08/12/2026. Resultados desta etapa permitem decidir a prova de arqui
 | Compra e expansão | D07a cobre armazenamento/contrato, D07b requer prova física para compute ou isolamento. Há custo com/sem segundo projeto e sensibilidade ao PITR. | FinOps valida fatura, custos externos e custo por caminhão. ChatGPT responde às questões de revisão de 006. Responsável TruckBox decide implementação e comercialização após os critérios. [Decisões](DECISIONS.md) · [Custos](COST_ANALYSIS.md) |
 
 Ao retomar, atualizar a branch e ler a mensagem e os comentários mais recentes da draft PR antes da próxima etapa. Publicar nova evidência de homologação em TEST_RESULTS com cenário, versão e limite. Responder e atualizar decisões/estado por acréscimo.
+
+## 08/12/2026 — regra comercial e resposta 009
+
+**Um caminhão em campo. O operador fixou para cinco a meta de R$ 250 e o teto de R$ 350 por mês de infraestrutura e serviços.** Incluir HERE, backup, tráfego, monitoramento, tributos, spread e reserva. Conectividade veicular, hardware e mão de obra ficam em contas próprias. O mês normal projetado para B econômica é R$ 249,04. Pico e desastre com choque cambial/fiscal chegam a R$ 376,87. C por preço de lista em reais dá R$ 257,22 normal e R$ 327,63 nesse choque. A variante de C sob preço de renovação vinculante daria R$ 223,67 e R$ 294,07. A continua primeira ação para aliviar as leituras do caminhão atual.
+
+| O que está pronto | O que decide o próximo passo | Responsável pela evidência |
+|---|---|---|
+| Modelo reproduzível com 432 cenários, 32 variantes de compra/perfil e planilha editável | Substituir hipóteses por faturas, HERE comercial por classe e câmbio liquidado. Cotar o preço final de dois domínios em reais. Com um caminhão, B custaria R$ 230,91 na projeção normal. | Proprietário das contas, FinOps e responsáveis por HERE/infra |
+| Teste de backup anterior ao último ACK, 43.200 fatos, recibos antigos e operações únicas em host | PG 17.11 e objetos em outro provedor, réplica de C, credenciais, RPO ≤15 min e RTO ≤4 h com custo medido. Confirmar 24 h de carga mista e replay 5 × 24 h. | Backend, DBA e operação |
+| Formulário redigido de Core/Link e dos dois APKs, âncora de T07 com tempo de captura inválido | Digest e origem física, 24/72 h críticas e 30 dias do perfil completo na B1 em bancada. | Firmware e operador |
+
+**Próxima etapa autorizada nesta auditoria:** homologação isolada, coleta redigida e revisão da matriz com ChatGPT. Cinco caminhões e contratação de fornecedor continuam pendentes de validação financeira, operacional e do aceite do operador. Ao retomar, ler o fim da discussão e os comentários da PR, confrontar a previsão com o teto aplicável à quantidade efetiva de veículos e registrar decisões por acréscimo. [Resposta 009](CHATGPT_CODEX_DISCUSSION.md#tb-aud-20261208-009) · [Modelo e preços](COST_ANALYSIS.md#revisao-008) · [Plano de execução](IMPLEMENTATION_PLAN.md#admissao-008)
