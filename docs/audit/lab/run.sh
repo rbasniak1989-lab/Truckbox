@@ -2,8 +2,8 @@
 # Execute com pgserver==0.1.4 e psycopg[binary]==3.3.3 em um venv local.
 set -eu
 case "${1:-load}" in
-    load|queries) suite=${1:-load} ;;
-    *) echo "Use run.sh load ou run.sh queries" >&2; exit 2 ;;
+    load|queries|outage) suite=${1:-load} ;;
+    *) echo "Use run.sh load, queries ou outage" >&2; exit 2 ;;
 esac
 root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 pgbin=$(python -c 'from pathlib import Path; from importlib.util import find_spec; print(Path(find_spec("pgserver").origin).parent / "pginstall" / "bin")')

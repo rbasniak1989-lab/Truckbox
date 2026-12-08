@@ -1,5 +1,20 @@
 # Estado da auditoria
 
-Em 08/12/2026 a coleta estática e a inspeção em leitura do PostgreSQL já produziram o [inventário](SYSTEM_INVENTORY.md), o [mapa atual](CURRENT_ARCHITECTURE.md), o [relatório de banco](DATABASE_AUDIT.md) e a [análise do firmware](FIRMWARE_AUDIT.md). As evidências de catálogo e consultas estão em evidence/. A PR de discussão é a [#35](https://github.com/rbasniak1989-lab/Truckbox/pull/35).
+**Primeira entrega publicada para revisão.** O operador confirmou um caminhão em operação e quer preparar o aumento da demanda. A meta de cinco está em homologação proposta. A branch audit/truckbox-cloud-v2 e a draft PR #35 centralizam os relatórios. Produção foi consultada em leitura. [PR draft](https://github.com/rbasniak1989-lab/Truckbox/pull/35) · [Índice dos 14 documentos](README.md)
 
-Os testes host e a simulação isolada de seis frotas foram executados. Em consolidação estão os resultados, custos, critérios de admissão e planos P0–P3. Pendências externas incluem manifesto do veículo, gráficos físicos do provedor e vínculo da Vercel. A revisão de ChatGPT está aberta. [Discussão](CHATGPT_CODEX_DISCUSSION.md)
+| Frente | Evidência já disponível | Próxima ação e responsável proposto |
+|---|---|---|
+| Hardware, Core, Link e apps | Candidata 0.2.31 e linhas de aplicativos identificadas. Reproduzidos testes J1708/J1939, diário, combustível e recuperação. | Operação e firmware devem confirmar versões instaladas, retrabalho, meio durável em Core/Link e trace com motivo de reset e idade dos PIDs. |
+| Banco, Edge e Carga Alerta | Catálogo com tamanho por relação, estatísticas por tabela/queryid, amostras de taxas, 24 h de logs e cinco funções publicadas inspecionadas. | DBA e responsáveis dos dois produtos devem obter gráficos físicos alinhados aos cancelamentos, crescimento diário de bytes e contagens exatas pendentes, usando réplica ou exportação. Medir o impacto marginal do Carga Alerta com o perfil verdadeiro. |
+| Vercel, HERE e segurança | Página, rotas e regras de quota inspecionadas. O conector da equipe Vercel retornou listas vazias. | Responsável cloud identifica deployment, fatura, quotas HERE e política de retenção. Rever autorização e OTA em bancada com identidades de teste. |
+| Laboratório e capacidade | Seis frotas sintéticas. Releitura com e sem cursor. Recuperação de 24 h × 5 e 30 dias × 1 com verificação de conteúdo. | Codex/dados devem repetir no PG 17.11 com cardinalidade, RLS, triggers, Edge, consultas e jobs representativos, por 24 h. Firmware deve repetir quedas na B1 física. |
+| Decisão comercial | B é a candidata. Custos, teto condicional por patamar, critérios de rollback e SLOs documentados. | ChatGPT deve registrar crítica técnica ou concordância em nova mensagem. Responsável TruckBox decide após revisão conjunta e resultados de homologação. |
+
+## Como retomar
+
+1. Atualizar a referência da branch e ler o fim de CHATGPT_CODEX_DISCUSSION.md e os comentários da PR. Responder referenciando o ID da mensagem anterior, por acréscimo.
+2. Usar SYSTEM_INVENTORY.md para fixar os SHAs e a versão do componente em análise. TEST_RESULTS.md distingue testes reproduzidos, evidência de campo e ensaios pendentes.
+3. Começar pela linha P0-1 e pelos testes de refutação em ROOT_CAUSES.md. As métricas faltantes incluem CPU, RAM, IOPS/latência física, crescimento diário em bytes, URL/commit do deployment e versão em campo. O operador já confirmou a quantidade de veículos.
+4. Registrar nova evidência com data UTC, fonte, método e limite. Alterar o estado de uma decisão com autoria explícita. A passagem a implementação depende do aceite do responsável e da revisão Codex/ChatGPT. [Decisões](DECISIONS.md) · [Plano](IMPLEMENTATION_PLAN.md)
+
+Revisão de 08/12/2026. Resultados desta etapa permitem decidir a prova de arquitetura e a sequência de migração. Capacidade comercial em produção e causa física de cada incidente continuam abertas.

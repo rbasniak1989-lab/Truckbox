@@ -43,7 +43,11 @@ Dois snapshots do PostgreSQL 17.11 em 08/12, de 14:01:44,883 a 14:09:37,484 UTC,
 | WAL do cluster | 313.676 B | 664 B/s |
 | Bytes temporários do banco | 73.079.564 B | 154.633 B/s |
 
+Uma segunda amostragem de pg_stat_statements entre 14:29:38 e 14:33:30 UTC mediu 143 chamadas classificadas sintaticamente como SELECT (0,615/s), 20 INSERT (0,086/s), 50 UPDATE (0,215/s), zero DELETE e 193 outras (0,830/s). O reset e o contador de evicções ficaram estáveis. A classificação reconhece o verbo inicial e o padrão PostgREST. SELECT também pode chamar uma função que grava dados. Essas taxas descrevem chamadas registradas pelo PostgreSQL. [Contadores de chamadas](evidence/statement-rates.csv)
+
 Nas duas fotografias foram observados 15 backends de cliente, limite configurado de 60 e zero sessões esperando Lock. Há 30 mensagens contendo “lock timeout” nos logs de PostgreSQL da janela de 24 h. O dado instantâneo admite bloqueios curtos entre coletas. O reset de WAL foi em 07/11. O pg_stat_statements informa reset em 20/08. O banco retornou stats_reset nulo em pg_stat_database. Não dividir os totais entre essas origens como se fossem do mesmo período.
+
+Uma sonda isolada de SELECT 1, com EXPLAIN ANALYZE e sem ler tabela da aplicação, registrou 0,065 ms de planejamento e 0,109 ms de execução no PostgreSQL. A sonda descreve um instante fora de um incidente identificado. Para testar o sintoma de consulta simples, instrumentar separadamente conexão, espera no pool, execução SQL e tempo até a resposta da API durante o próximo incidente. [Plano da sonda](evidence/simple-select.json)
 
 O track_io_timing estava desligado e track_functions em none. pg_stat_io expôs contadores do PostgreSQL. Cache do sistema, writeback, checkpoints e armazenamento do provedor impedem converter esses contadores em IOPS faturados. Faltam CPU, RAM, latências e profundidade da fila do disco, saldo de burst e série de conexões máximas. Cruzar gráficos por minuto no fuso UTC com as janelas de incidentes, usando no mínimo um dia de operação e outro de baixa atividade. Um contador de 295 GB de temporários acumulados não é espaço simultaneamente ocupado. [Métricas do provedor](https://supabase.com/docs/guides/observability/inspect)
 
@@ -62,7 +66,7 @@ A tabela de telemetria apresentou 17.384 dead tuples e 249.597 vivas, cerca de 6
 
 ## Execução repetida e Carga Alerta
 
-Foram inventariados 31 triggers explícitos e 146 assinaturas de função nos cinco schemas de aplicação. Só no schema public há 104 funções, 29 com execução no contexto do definidor. A auditoria dos privilégios precisa considerar grants da API, schema exposto e regras de identidade; contagem de funções privilegiadas não demonstra acesso indevido. Os checks de saúde, desempenho e segurança do serviço retornaram “complete” sem ocorrências de nível warning na consulta realizada. [Triggers](evidence/triggers.csv) · [Funções agrupadas por nome](evidence/functions.csv)
+Foram inventariados 31 triggers explícitos e 146 assinaturas de função nos cinco schemas de aplicação. Só no schema public há 104 funções, 29 com execução no contexto do definidor. A auditoria dos privilégios precisa considerar grants da API, schema exposto e regras de identidade. Contagem de funções privilegiadas não demonstra acesso indevido. Os checks de saúde, desempenho e segurança do serviço retornaram “complete” sem ocorrências de nível warning na consulta realizada. [Triggers](evidence/triggers.csv) · [Funções agrupadas por nome](evidence/functions.csv)
 
 telemetry_latest acumulou 49.438 updates, operation_state 47.889 e devices 13.501. ca_runs acumulou 8.366 inserts e 8.364 updates. ca_ingest_receipts acumulou 10.951 inserts e 10.949 updates na coleta posterior. A conta de gravações por dispositivo não é recuperável com exatidão de pg_stat_user_tables. Para o piloto, contar por produtor na admissão, medir efeitos por lote no worker e correlacionar com pg_stat_statements por família de consulta. Não gravar uma linha de métrica por sinal.
 
