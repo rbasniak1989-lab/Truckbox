@@ -13,6 +13,8 @@ O operador confirmou **um caminhão em operação**. As evidências combinam a c
 | RC5 | A escrita da ingestão v30 é dividida em várias operações. Amostras e saúde deduplicam por dispositivo/seq. Eventos têm INSERT simples e o catálogo só garante unicidade pelo ID interno. A RPC de taxa pode terminar após o ACK. | Prova diferença de garantias entre classes e possibilidade de efeitos parciais. A contagem histórica de eventos duplicados na frota continua desconhecida. [Fluxo](CURRENT_ARCHITECTURE.md) |
 | RC6 | Carga Alerta e TruckBox compartilham banco e jobs. Há inserts e updates repetidos em execuções/recibos de Carga Alerta e em projeções de TruckBox. A ingestão ativa consulta viagem e pode invocar cálculo por taxa. | Confirma trabalho concorrente e amplificação. A fração de CPU e latência de cada produto requer medição no mesmo período. [Atividade](evidence/table-activity.csv) · [Agendamentos](evidence/schedules.csv) |
 
+**Limite comercial verificado.** A organização informa Free, com franquia pública de 500 MB, e a medição do banco foi de 907,4 MB. A sessão das 14:40 UTC tinha default_transaction_read_only=off. Validar eventuais restrições por quota nas janelas de falha junto aos dados do provedor. A causa dos cancelamentos continua indeterminada. [Evidência e alcance](DATABASE_AUDIT.md)
+
 ## Causas prováveis
 
 | ID | Inferência sustentada | Experimento que pode refutá-la |

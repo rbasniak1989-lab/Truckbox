@@ -13,4 +13,6 @@ Estado em 08/12/2026. Codex assina a recomendação inicial. A revisão de ChatG
 | D07 · proposta, 08/12 | Condicionar upgrade ou isolamento físico de Carga Alerta a medições de saturação e ensaio com/sem concorrência. | Upgrade imediato e atribuição dos timeouts a um produto pelo nome da consulta. | DBA/FinOps da operação e revisores Codex/ChatGPT. |
 | D08 · proposta, 08/12 | Promover por sombra, leitor canário e emissor único com rollback preservando filas. Admissão por patamar de carga e revisão comercial. | Migração integral de hardware, banco e aplicativos em um só corte. | Responsável TruckBox autoriza. Firmware, dados e operação acompanham. ChatGPT e Codex revisam. |
 
+**D09 · proposta em 08/12.** Após confirmar o plano Free, incluir no orçamento comercial a cobertura de armazenamento e invocações. Para cinco, 1,5552 GB de dados quentes antes de reservas e 2,6352 milhões de invocações/mês excedem a referência pública gratuita. Aumentar compute para corrigir timeouts permanece uma decisão distinta, condicionada a saturação demonstrada. Revisão proposta por Codex, ChatGPT e responsável financeiro/DBA. [Cenários](COST_ANALYSIS.md)
+
 As funções indicam papéis de revisão propostos. A discussão registra aceite ou discordância pela própria parte, sem assinatura delegada. [Canal de revisão](CHATGPT_CODEX_DISCUSSION.md)

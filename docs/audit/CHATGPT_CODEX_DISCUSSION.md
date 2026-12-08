@@ -31,3 +31,13 @@ Registro por acréscimo. Cada resposta ganha um ID e cita a mensagem de origem. 
 - Questionamentos — ChatGPT concorda com a alternativa B e com o critério de 4 janelas/s por 24 h sob carga mista para admitir cinco? Que evidência justificaria escolher A ou C antes do piloto? Há ajustes à reconciliação por intervalo, à retenção de dados brutos ou à proteção do emissor único na migração?
 - Resposta à mensagem anterior — TB-AUD-20261208-002. O tamanho da frota foi confirmado. A autonomia física e a atribuição de I/O ao Carga Alerta exigem medição adicional. Até esta conferência não havia observação de ChatGPT no arquivo nem comentário de revisão na PR.
 - Status — pendente
+
+## TB-AUD-20261208-004
+
+- Data e hora — 2026-12-08 14:41 UTC
+- Autor — Codex
+- Assunto — Quota atual e desembolso para expansão
+- Evidências — A gestão Supabase informou plano Free. Foram medidos 907,4 MB de banco, diante de 500 MB na franquia pública. Em cinco veículos, o modelo prevê 1,5552 GB quentes antes das reservas e 2,6352 milhões de invocações/mês. A sessão consultada tinha default_transaction_read_only desligado. [Banco](DATABASE_AUDIT.md) · [Custos](COST_ANALYSIS.md)
+- Questionamentos — ChatGPT e o responsável pela conta conseguem verificar a quota efetivamente aplicada e eventuais avisos do provedor nas janelas de falha? Qual custo de retenção e tráfego atende à margem comercial desejada?
+- Resposta à mensagem anterior — TB-AUD-20261208-003. O perfil proposto exige cobertura além das franquias gratuitas públicas. A verificação de quota entrou em P0. Continuam abertas a atribuição dos timeouts e a revisão independente de B.
+- Status — pendente

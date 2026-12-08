@@ -2,6 +2,10 @@
 
 **Dois custos foram medidos diretamente.** A listagem de telemetria por caminhão/seq acumulou 85,25 milhões de ms de execução. A RPC de campo da multimídia acumulou 5.871.832 blocos temporários escritos, equivalentes a 44,80 GiB a 8 KiB por bloco. Ambos pertencem ao TruckBox. Carga Alerta também consome recursos do projeto. A atribuição do pico físico de disco e dos cancelamentos a cada carga permanece em aberto. [Top 20](evidence/statements.csv) · [Concorrência por hora](evidence/hourly-load.csv)
 
+## Quota efetiva e risco de continuidade
+
+A API de gestão informou **Free** para a organização e ACTIVE_HEALTHY para o projeto no instante consultado. O catálogo público desse plano informa 500 MB de banco por projeto. A medição via pg_database_size registrou 907,4 MB decimais. A documentação do provedor descreve restrições de escrita possíveis conforme uso e plano. Na sessão de leitura das 14:40:48 UTC, default_transaction_read_only estava off e pg_is_in_recovery era falso. Também houve aumento de inserts/updates nas amostras anteriores. Falta o histórico de contabilização, tolerância e eventual aplicação da quota à conta. Essa divergência exige atenção P0 e ainda não identifica a causa dos timeouts. [Planos e franquias](https://supabase.com/pricing) · [Tamanho de banco e disco](https://supabase.com/docs/guides/platform/database-size)
+
 ## Inventário físico e retenção
 
 O primeiro snapshot registrou 907.400.883 B no banco. As tabelas de aplicação, catálogos e schemas gerenciados foram inventariados com 203 relações e 454 índices principais. O mapa auxiliar relaciona 154 relações TOAST à tabela que as contém. O catálogo é uma coleta em instantes próximos, sem snapshot atômico do tamanho físico. A aquisição inclui relações de pg_catalog e exclui objetos temporários de sessões. Em table-sizes, data_b inclui TOAST e estruturas auxiliares, idx_b mede índices da tabela e total_b é o total da relação. Os arquivos de índices e de TOAST detalham valores já contabilizados. [Tabelas em bytes](evidence/table-sizes.csv) · [Índices individuais](evidence/index-sizes.csv) · [TOAST](evidence/toast-sizes.csv)

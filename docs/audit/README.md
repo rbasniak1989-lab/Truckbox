@@ -1,6 +1,6 @@
 # Auditoria TruckBox
 
-**O caminhão atual segue em operação. Para expandir a cinco, a recomendação inicial é homologar a arquitetura B** — captura e operações duráveis no veículo, ACK após persistência, processamento assíncrono e leituras de estado separadas do histórico. A prioridade imediata é reduzir o custo das consultas identificadas e demonstrar que o veículo conserva os dados durante a perda de rede e de energia. A implementação aguarda revisão conjunta. [Comparação A/B/C](ARCHITECTURE_PROPOSALS.md) · [PR draft #35](https://github.com/rbasniak1989-lab/Truckbox/pull/35)
+**O caminhão atual segue em operação. Para expandir a cinco, a recomendação inicial é homologar a arquitetura B** — captura e operações duráveis no veículo, ACK após persistência, processamento assíncrono e leituras de estado separadas do histórico. A prioridade imediata é confirmar a quota efetiva do Supabase Free para um banco de 907,4 MB, reduzir o custo das consultas identificadas e demonstrar que o veículo conserva os dados durante a perda de rede e de energia. A implementação aguarda revisão conjunta. [Comparação A/B/C](ARCHITECTURE_PROPOSALS.md) · [PR draft #35](https://github.com/rbasniak1989-lab/Truckbox/pull/35)
 
 ## O que a primeira etapa demonstrou
 
