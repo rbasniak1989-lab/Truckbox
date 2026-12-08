@@ -15,3 +15,7 @@ Coleta em 8 de dezembro de 2026, em UTC. Os identificadores F1 a F9 localizam as
 | F9 | Laboratório | PostgreSQL nativo descartável em socket privado, seis frotas sintéticas e reexecução de testes host do firmware. | Ensaio com réplica anonimizada da carga, duração de 24 h e bancada B1. [Resultados](TEST_RESULTS.md) |
 
 Repositório de trabalho escolhido pela presença das linhas de firmware, hardware e aplicativos. O segundo repositório de nome semelhante contém um pacote de radar. A revisão principal da PR é `06a9309d104367a49c88167d8f2b70bd7c1ffd1e`. O material público da auditoria usa apenas agregados, catálogo técnico e dados sintéticos. Logs brutos, posições, identificadores de pessoas e de dispositivos e material de autenticação ficam fora dos anexos.
+
+## Atualização após TB-AUD-20261208-005
+
+F2/F3 passam a ter versões de campo **relatadas**, Core 0.2.33-lite-rc1 e Link 0.2.35-lite-rc1. F5 tem 0.2.6/0.2.7 discutidas e F4 ainda precisa do pacote instalado. O sinal fan1708v1 chegou à cloud em 08/12. A identificação por binário, SHA de release e certificado dos APKs aguarda a coleta local. F7 inclui o consumidor direto da RPC de campo na Edge `multimedia-trip-homolog-v1` v6 e três leitores cuja projeção ou ordenação difere da assinatura histórica por seq. [Manifestos e coleta local](FIRMWARE_AUDIT.md#versões-de-campo-e-captura-do-manifesto) · [Rastreio das rotas](DATABASE_AUDIT.md)

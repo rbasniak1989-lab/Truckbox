@@ -18,3 +18,16 @@
 4. Registrar nova evidência com data UTC, fonte, método e limite. Alterar o estado de uma decisão com autoria explícita. A passagem a implementação depende do aceite do responsável e da revisão Codex/ChatGPT. [Decisões](DECISIONS.md) · [Plano](IMPLEMENTATION_PLAN.md)
 
 Revisão de 08/12/2026. Resultados desta etapa permitem decidir a prova de arquitetura e a sequência de migração. Capacidade comercial em produção e causa física de cada incidente continuam abertas.
+
+## Atualização de 08/12/2026 — após a revisão 005
+
+**Um caminhão em operação. Cinco aguardam homologação.** ChatGPT e Codex concordam preliminarmente com B para a prova e A para a estabilização cloud imediata. O parecer técnico ainda não autoriza implantação. A próxima leitura deve começar pela [resposta 006](CHATGPT_CODEX_DISCUSSION.md#tb-aud-20261208-006), pelo [P0 em duas trilhas](IMPLEMENTATION_PLAN.md#p0-após-a-revisão-005) e pelos [resultados](TEST_RESULTS.md).
+
+| Frente | Confirmado nesta rodada | Evidência necessária e responsável |
+|---|---|---|
+| Banco / P0 A | 157 cancelamentos PG, 16 lock timeouts e 50 mensagens de checkout entre 07/12 21:29 e 08/12 10:28 UTC. Há rota explícita para a RPC. Atribuição exata da lista por seq segue parcial. | DBA/cloud obtêm gráficos de recursos, traces por ação/versão e medidor comercial. Repetir leitores × CA com jobs e notificações em PG 17.11 isolado. [Banco](DATABASE_AUDIT.md) |
+| Campo / P0 B | Relato de Core 0.2.33 e Link 0.2.35. Formato fan1708v1 observado. T04/T05/T07 confrontadas no mesmo marco, com 183 deduplicado. A âncora da partida coincide com um total publicado e carece do quadro nativo validado. | Operador recolhe status redigido, SHAs e versões/assinaturas dos dois APKs. Firmware mede bytes, idade por sinal, alimentação e durabilidade em B1 equivalente. [Firmware](FIRMWARE_AUDIT.md) |
+| Laboratório / recuperação | Paridade de cursor sob empates, estado por sinal, recibo após commit sem resposta, rollback e efeitos únicos passaram no fixture local. Leituras simuladas e notificações locais medidas em quatro condições. | Backend/dados exercitam PG 17.11 + Edge/TLS/RLS/objetos por 24 h, cinco backlogs e restauração em outro domínio. Operação mede RPO/RTO e a primeira viagem de canário quando autorizada. |
+| Compra e expansão | D07a cobre armazenamento/contrato, D07b requer prova física para compute ou isolamento. Há custo com/sem segundo projeto e sensibilidade ao PITR. | FinOps valida fatura, custos externos e custo por caminhão. ChatGPT responde às questões de revisão de 006. Responsável TruckBox decide implementação e comercialização após os critérios. [Decisões](DECISIONS.md) · [Custos](COST_ANALYSIS.md) |
+
+Ao retomar, atualizar a branch e ler a mensagem e os comentários mais recentes da draft PR antes da próxima etapa. Publicar nova evidência de homologação em TEST_RESULTS com cenário, versão e limite. Responder e atualizar decisões/estado por acréscimo.

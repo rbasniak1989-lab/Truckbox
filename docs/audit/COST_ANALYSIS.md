@@ -1,6 +1,6 @@
 # Custo mensal e critério comercial
 
-**Para cinco caminhões, o cenário B estima US$ 52/mês de serviços, ou US$ 10,40 por caminhão.** O exemplo sobe para US$ 153,50/mês ao incluir quatro horas mensais de operação e uma provisão hipotética de HERE. Os números dependem das premissas de tráfego, assentos, suporte e contratos abaixo. O projeto atual compartilha recursos com Carga Alerta. Não tivemos acesso à divisão da fatura entre os produtos.
+**Para cinco caminhões, o cenário-base de B estima US$ 52/mês. O orçamento ampliado da revisão 005 estima US$ 62,79–64,59 no projeto compartilhado, antes de PITR e excedentes reais.** O cenário-base sobe para US$ 153,50/mês ao incluir quatro horas mensais de operação e uma provisão hipotética de HERE. Os números dependem das premissas de tráfego, assentos, suporte e contratos abaixo. O projeto atual compartilha recursos com Carga Alerta. Não tivemos acesso à divisão da fatura entre os produtos.
 
 ## O que o plano atual comporta
 
@@ -34,4 +34,22 @@ Em cinco, A e C com operação e reserva HERE seriam US$ 265,78 e US$ 437,02/mê
 
 Em B com cinco veículos, 2,6352 milhões de invocações acionam um pacote adicional de US$ 2. Se cada leitura de tela passar pela Edge cinco vezes mais frequentemente que no modelo, as chamadas extras serão 5,184 milhões/mês nessa frota. Medir sessões simultâneas e egress do cache. Dobrar o tamanho do bruto dobra a parcela de objetos e reduz à metade a autonomia local na mesma mídia. Uma segunda instância/projeto do Supabase tem sua própria linha de compute e partilha os créditos da organização segundo o contrato. Incluir custo de isolamento do Carga Alerta no experimento de alocação.
 
-Aprovar um aumento de plano somente com limite identificado (por exemplo, IOPS saturado com lag e CPU folgada), comparação de custo por caminhão e repetição do mesmo ensaio em configuração alternativa. A decisão atual é financiar diagnóstico e homologação, com hipóteses explícitas para calcular preço e margem comercial total quando houver faturas e custos de conectividade reais.
+Aprovar aumento de compute somente com limitação física demonstrada, comparação de custo por caminhão e repetição do mesmo ensaio em configuração alternativa. A decisão atual é financiar diagnóstico e homologação, com hipóteses explícitas para calcular preço e margem comercial total quando houver faturas e custos de conectividade reais.
+
+<a id="orcamento-ampliado-para-cinco"></a>
+
+## Orçamento ampliado para cinco
+
+**D07a, cobertura comercial.** Comparar o uso faturável e as notificações da organização Free com o banco de 907,4 MB e a referência pública de 500 MB. O PG aceitou leituras e a configuração padrão de escrita consultada estava ativa. Isso não resolve a diferença entre o medidor comercial e o tamanho lógico/físico reportado. Somente o responsável pela conta decide eventual Pro mínimo (US$ 25/mês de referência). A retenção, o congelamento de dados e a compra de compute têm decisões próprias.
+
+**D07b, capacidade física e isolamento.** Os US$ 52/mês do cenário base embutem worker no compute existente, um assento Vercel, invocações modeladas e monitoramento. Abaixo, um orçamento incremental **ilustrativo**, com worker separado provisionado a US$ 10/mês, cópia externa de 25 GB a US$ 0,02/GB-mês (US$ 0,50), 50 mil escritas de objeto a US$ 0,005/mil e 100 mil leituras a US$ 0,0004/mil (US$ 0,29 juntas). As tarifas de cópia e operações são premissas de um fornecedor hipotético. Não duplicar custos de operações já incluídas. Exemplo de recuperação de 20 GB de saída faturável, de US$ 0 na franquia a US$ 1,80 além dela. A entrada de replay do veículo e a saída para restore têm direções e critérios de cobrança diferentes.
+
+| Cinco caminhões, 30 dias | Serviços USD/mês | Serviços USD/caminhão | Limite do exemplo |
+|---|---:|---:|---|
+| B no projeto compartilhado, com as premissas ampliadas | 62,79–64,59 | 12,56–12,92 | Inclui o worker e uma recuperação no mês. Medir e somar o uso marginal do Carga Alerta que exceder a franquia conjunta. |
+| B e Carga Alerta em projetos separados na mesma organização Pro | 72,79–74,59 | 14,56–14,92 | Acréscimo de cerca de US$ 10 por um segundo Micro por mês cheio. O crédito de compute já foi usado no primeiro. Alocar separadamente excedentes, objetos, cópias e tráfego de CA. A organização e o provedor permanecem compartilhados. |
+| Separação também em duas organizações Pro | 87,79–89,59 | 17,56–17,92 | Hipótese de mais US$ 25 por organização, incluindo seu crédito para o Micro elegível. A independência comercial não garante domínios físicos distintos. |
+
+Um assento Vercel adicional a US$ 20/mês acrescentaria US$ 4 por caminhão. PITR de 7 dias tem referência aproximada de **US$ 100/mês por projeto protegido**. Confirmar elegibilidade e eventual tamanho mínimo de compute no painel. Por exemplo, migrar do Micro de US$ 10 ao Small de US$ 15 acrescentaria mais US$ 5/mês se exigido. No compartilhado com PITR, antes dessa diferença de compute, o orçamento de serviços seria US$ 162,79–164,59 ou US$ 32,56–32,92 por caminhão, acima da meta provisória de US$ 15. Uma cópia mensal ilustrativa não satisfaz sozinha o RPO de 15 minutos. Comparar PITR e cópias contínuas externas com replay verificável, incluindo armazenamento dos segmentos, leitura dos objetos, credenciais de recuperação e horas de mobilização. Medir tempo até saldos e recibos conciliados. [PITR e preços](https://supabase.com/docs/guides/platform/manage-your-usage/point-in-time-recovery) · [Backups](https://supabase.com/docs/guides/platform/backups) · [Créditos por organização](https://supabase.com/docs/guides/platform/manage-your-usage/compute) · [Vercel Pro](https://vercel.com/docs/plans/pro)
+
+Para comparar com o custo total do cenário base, somar US$ 100/mês de operação e US$ 1,50 de provisão HERE nas mesmas hipóteses. Com cinco, o compartilhado ampliado dá US$ 164,29–166,09 (US$ 32,86–33,22/veículo), antes de SIM, impostos, CAPEX, mensalidade efetiva HERE e eventuais excedentes de CA. Reservar instalação e mídia separadamente. O isolamento de CA será avaliado pela redução de interferência em cenários pareados e pelo resultado da restauração. [Mídia por unidade](FIRMWARE_AUDIT.md)
