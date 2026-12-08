@@ -102,5 +102,6 @@ def simulate(cloud, devices, days):
 with psycopg.connect(host=str(socket), port=55439, dbname="postgres", autocommit=True) as conn:
     conn.execute("""create table archive(test text,device int,chunk int,digest bytea,payload bytea,
                  primary key(test,device,chunk))""")
-    simulate(conn, 5, 1)
-    simulate(conn, 1, 30)
+    scenarios = [(3, 1), (3, 3)] if sys.argv[2:] == ["three"] else [(5, 1), (1, 30)]
+    for trucks, days in scenarios:
+        simulate(conn, trucks, days)
