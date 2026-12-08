@@ -1,0 +1,33 @@
+variante,perfil,normal_brl,estresse_brl,usd,brl,here_usd
+B compartilhada,normal,249.04,291.01,34.0365,10,2.25
+B compartilhada,pico,292.97,342.67,40.305,10,4.5
+B compartilhada,recuperacao,299.1,349.88,41.18,10,3.375
+B compartilhada,pico_e_desastre,322.05,376.87,44.455,10,4.65
+B com worker adicional,normal,319.12,373.42,44.0365,10,2.25
+B com worker adicional,pico,363.05,425.08,50.305,10,4.5
+B com worker adicional,recuperacao,369.18,432.29,51.18,10,3.375
+B com worker adicional,pico_e_desastre,392.13,459.28,54.455,10,4.65
+B com segundo Micro,normal,319.12,373.42,44.0365,10,2.25
+B com segundo Micro,pico,363.05,425.08,50.305,10,4.5
+B com segundo Micro,recuperacao,369.18,432.29,51.18,10,3.375
+B com segundo Micro,pico_e_desastre,392.13,459.28,54.455,10,4.65
+B com segunda organização,normal,424.24,497.04,59.0365,10,2.25
+B com segunda organização,pico,468.17,548.7,65.305,10,4.5
+B com segunda organização,recuperacao,474.3,555.91,66.18,10,3.375
+B com segunda organização,pico_e_desastre,497.25,582.9,69.455,10,4.65
+B com PITR de 7 dias,normal,949.85,1115.12,134.0365,10,2.25
+B com PITR de 7 dias,pico,993.78,1166.78,140.305,10,4.5
+B com PITR de 7 dias,recuperacao,999.91,1174.0,141.18,10,3.375
+B com PITR de 7 dias,pico_e_desastre,1022.86,1200.99,144.455,10,4.65
+B sem franquia R2 disponível,normal,284.39,332.58,39.0815,10,2.25
+B sem franquia R2 disponível,pico,328.32,384.24,45.35,10,4.5
+B sem franquia R2 disponível,recuperacao,334.46,391.45,46.225,10,3.375
+B sem franquia R2 disponível,pico_e_desastre,357.41,418.44,49.5,10,4.65
+C por preço de lista,normal,257.22,268.34,9.014978,184.8,2.25
+C por preço de lista,pico,277.73,292.46,11.941527,184.8,4.5
+C por preço de lista,recuperacao,294.86,312.6,14.385725,184.8,3.375
+C por preço de lista,pico_e_desastre,307.64,327.63,16.209215,184.8,4.65
+C se renovação for garantida,normal,223.67,234.78,9.014978,152.84,2.25
+C se renovação for garantida,pico,244.17,258.9,11.941527,152.84,4.5
+C se renovação for garantida,recuperacao,261.3,279.04,14.385725,152.84,3.375
+C se renovação for garantida,pico_e_desastre,274.08,294.07,16.209215,152.84,4.65

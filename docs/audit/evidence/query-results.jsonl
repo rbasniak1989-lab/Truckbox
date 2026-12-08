@@ -1,0 +1,5 @@
+{"median_buffer_accesses": 4950, "median_ms": 12.709, "repetitions": 15, "test": "offset_60000"}
+{"median_buffer_accesses": 7, "median_ms": 0.03, "repetitions": 15, "test": "cursor_same_rows"}
+{"median_buffer_accesses": 4950, "median_ms": 17.596, "repetitions": 15, "test": "offset_with_sort"}
+{"median_buffer_accesses": 7, "median_ms": 0.019, "repetitions": 15, "test": "cursor_with_sort"}
+{"block_bytes": 8192, "executions": 4, "rows": 120000, "temp_blocks_written": 5576, "test": "synthetic_sort"}

@@ -1,0 +1,2 @@
+{"trucks": 5, "days": 1, "chunk_windows": 30, "chunks": 1440, "windows": 43200, "payload_bytes": 138240000, "sqlite_bytes_at_reopen": 138645504, "lost_ack_reoffers": 15, "duration_s": 6.75, "restored_byte_for_byte": true}
+{"trucks": 1, "days": 30, "chunk_windows": 30, "chunks": 8640, "windows": 259200, "payload_bytes": 829440000, "sqlite_bytes_at_reopen": 831815680, "lost_ack_reoffers": 90, "duration_s": 41.74, "restored_byte_for_byte": true}

@@ -1,0 +1,1 @@
+{"origin": "generated_fixture_only", "typed_base": "parquet_zstd", "unknown_signal_format": "jsonl_zstd", "changed_numeric_type_format": "jsonl_zstd", "hot_and_cold_unique": 240, "trip_crosses_utc_week": true, "late_revision_applied_once": true, "passage_fields_equal": true}

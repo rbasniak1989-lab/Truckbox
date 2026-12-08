@@ -1,0 +1,9 @@
+{"test": "engine", "version": 160002}
+{"epochs": 3, "late_insert_excluded": true, "next_revision_rows": 25, "pages": 5, "rows": 24, "test": "legacy_cursor_sealed_revision"}
+{"fuel_age_seconds": 26, "revisions_compared": 6, "signals": 2, "test": "incremental_vs_history"}
+{"business_effects": 2, "conflicts": 1, "processed": 3, "receipts": 3, "same_receipt_after_reconnect": true, "test": "commit_lost_ack_and_worker_rollback"}
+{"competing": false, "mock_notification_commits": 0, "mode": "history", "p95_ms": 0.445, "p99_ms": 1.708, "requests": {"closed": 0, "hidden": 40, "open": 56}, "sql_rows_returned": 17280, "test": "screen_schedule"}
+{"competing": false, "mock_notification_commits": 0, "mode": "state", "p95_ms": 0.325, "p99_ms": 2.205, "requests": {"closed": 0, "hidden": 0, "open": 56}, "sql_rows_returned": 56, "test": "screen_schedule"}
+{"competing": true, "mock_notification_commits": 4, "mode": "history", "p95_ms": 0.343, "p99_ms": 5.255, "requests": {"closed": 0, "hidden": 40, "open": 56}, "sql_rows_returned": 17280, "test": "screen_schedule"}
+{"competing": true, "mock_notification_commits": 4, "mode": "state", "p95_ms": 0.535, "p99_ms": 3.537, "requests": {"closed": 0, "hidden": 0, "open": 56}, "sql_rows_returned": 56, "test": "screen_schedule"}
+{"comparison_trips": 2, "conditional_trip_delta_L": "78.547295", "difference_to_projection_L": "19.2097013811445", "initial_anchor_validated": false, "interval_km": "31.5432", "observed_interval_L": "19.873412", "test": "T07_conditional_arithmetic"}

@@ -1,0 +1,5 @@
+deadlocks,lock_timeout,n,oom,pool_mentions,source,stmt_timeout
+0,30,8351,0,0,postgres_logs,248
+0,0,6164,0,0,function_logs,1
+0,28,1140,0,78,postgrest_logs,90
+0,0,265,0,0,pgbouncer_logs,0
