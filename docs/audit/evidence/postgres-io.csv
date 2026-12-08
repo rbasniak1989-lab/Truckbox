@@ -1,0 +1,15 @@
+backend_type,object,reads,writes,writebacks,fsyncs,since
+autovacuum launcher,relation,0,0,0,0,2026-11-07 13:02:51.208375+00
+autovacuum worker,relation,201713,9602,0,0,2026-11-07 13:02:51.208375+00
+background worker,relation,3730077,108,0,0,2026-11-07 13:02:51.208375+00
+background worker,temp relation,0,0,,,2026-11-07 13:02:51.208375+00
+background writer,relation,,9137,9088,0,2026-11-07 13:02:51.208375+00
+checkpointer,relation,,382229,382231,133368,2026-11-07 13:02:51.208375+00
+client backend,relation,6686065,118,0,0,2026-11-07 13:02:51.208375+00
+client backend,temp relation,0,0,,,2026-11-07 13:02:51.208375+00
+slotsync worker,relation,0,0,0,0,2026-11-07 13:02:51.208375+00
+slotsync worker,temp relation,0,0,,,2026-11-07 13:02:51.208375+00
+standalone backend,relation,0,0,0,0,2026-11-07 13:02:51.208375+00
+startup,relation,0,0,0,0,2026-11-07 13:02:51.208375+00
+walsender,relation,0,0,0,0,2026-11-07 13:02:51.208375+00
+walsender,temp relation,0,0,,,2026-11-07 13:02:51.208375+00

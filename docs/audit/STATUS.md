@@ -1,5 +1,5 @@
 # Estado da auditoria
 
-Coleta iniciada em 8 de dezembro de 2026. Codex confirmou o repositório, identificou as linhas de firmware e encontrou os schemas dos dois produtos no projeto Supabase. A coleta usa estatísticas existentes e metadados. As medições de carga serão feitas com dados sintéticos em uma instância local.
+Em 08/12/2026 a coleta estática e a inspeção em leitura do PostgreSQL já produziram o [inventário](SYSTEM_INVENTORY.md), o [mapa atual](CURRENT_ARCHITECTURE.md), o [relatório de banco](DATABASE_AUDIT.md) e a [análise do firmware](FIRMWARE_AUDIT.md). As evidências de catálogo e consultas estão em evidence/. A PR de discussão é a [#35](https://github.com/rbasniak1989-lab/Truckbox/pull/35).
 
-A próxima entrega cobre consultas e índices, persistência do Link, autoridade de combustível e alternativas de arquitetura. As versões em campo, as métricas físicas de infraestrutura e o vínculo Vercel requerem confirmação. A decisão de implementação aguarda revisão conjunta. [Discussão](CHATGPT_CODEX_DISCUSSION.md)
+Os testes host e a simulação isolada de seis frotas foram executados. Em consolidação estão os resultados, custos, critérios de admissão e planos P0–P3. Pendências externas incluem manifesto do veículo, gráficos físicos do provedor e vínculo da Vercel. A revisão de ChatGPT está aberta. [Discussão](CHATGPT_CODEX_DISCUSSION.md)

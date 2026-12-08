@@ -1,0 +1,73 @@
+# Supabase e PostgreSQL
+
+**Dois custos foram medidos diretamente.** A listagem de telemetria por caminhão/seq acumulou 85,25 milhões de ms de execução. A RPC de campo da multimídia acumulou 5.871.832 blocos temporários escritos, equivalentes a 44,80 GiB a 8 KiB por bloco. Ambos pertencem ao TruckBox. Carga Alerta também consome recursos do projeto. A atribuição do pico físico de disco e dos cancelamentos a cada carga permanece em aberto. [Top 20](evidence/statements.csv) · [Concorrência por hora](evidence/hourly-load.csv)
+
+## Inventário físico e retenção
+
+O primeiro snapshot registrou 907.400.883 B no banco. As tabelas de aplicação, catálogos e schemas gerenciados foram inventariados com 203 relações e 454 índices principais. O mapa auxiliar relaciona 154 relações TOAST à tabela que as contém. O catálogo é uma coleta em instantes próximos, sem snapshot atômico do tamanho físico. A aquisição inclui relações de pg_catalog e exclui objetos temporários de sessões. Em table-sizes, data_b inclui TOAST e estruturas auxiliares, idx_b mede índices da tabela e total_b é o total da relação. Os arquivos de índices e de TOAST detalham valores já contabilizados. [Tabelas em bytes](evidence/table-sizes.csv) · [Índices individuais](evidence/index-sizes.csv) · [TOAST](evidence/toast-sizes.csv)
+
+| Relação | Dados com TOAST (MiB) | Índices (MiB) | Total (MiB) |
+|---|---:|---:|---:|
+| public.telemetry_samples | 492,93 | 131,25 | 624,18 |
+| public.health_minute_samples | 38,39 | 4,85 | 43,24 |
+| truckbox_ai.j1708_windows_v1 | 33,34 | 6,66 | 40,00 |
+| public.gps_samples | 11,78 | 13,58 | 25,36 |
+| public.ca_runs | 5,54 | 1,22 | 6,76 |
+
+Telemetria sozinha ocupa cerca de 72% do banco. O caminho de ingestão grava colunas extraídas e o envelope raw. A saúde também pode incluir o registro de firmware no contexto. Os campos replicados no último estado, no histórico e nas janelas têm usos diferentes. Para estimar a parcela eliminável, medir em réplica bytes por tipo de registro, ganho de compactação, frequência de acesso e custo de reconstrução. O banco tem tabelas ordinárias, sem particionamento declarativo nas quatro séries principais. As extensões listadas incluem pg_stat_statements e pg_cron. Não apareceu extensão de séries temporais no projeto.
+
+Há 13 jobs, dos quais cinco ativos no catálogo examinado. Um ativo contém referência textual a retenção/arquivo/expiração. O corpo do job, seu último sucesso e a política de expiração dos buckets precisam ser validados antes de assumir um prazo para os dados. Para crescimento líquido diário, capturar os mesmos tamanhos às 00:00 UTC por 14 dias, com separado por tabela, TOAST, índice e bucket. A diferença observada do banco foi +32.768 B em 472,601 s. Os três dias de amostras abaixo medem atividade por hora de captura, sujeita a replay tardio. [Horários sem comandos privados](evidence/schedules.csv) · [Coleta reproduzível](lab/snapshot.sql)
+
+## Caminhões, dispositivos e crescimento
+
+Na consulta de cadastro havia **um caminhão vinculado** a cinco dispositivos ativos. Na consulta indexada de 7/12, um dispositivo contribuiu com 1.490 amostras e os outros quatro com zero. Isso mede carga recebida com aquele dia de captura. A inspeção de dois IDs de dispositivo históricos no catálogo não significa dois caminhões.
+
+| Data UTC da captura | Telemetria | GPS |
+|---|---:|---:|
+| 05/12/2026 | 5.888 | 4.189 |
+| 06/12/2026 | 2.281 | 1.765 |
+| 07/12/2026 | 1.490 | 2.566 |
+
+Para o caminhão cadastrado, foram contadas **58.246 posições GPS** e **25.702 janelas J1708**. Os contadores estatísticos estimam 249.597 linhas vivas de telemetria e 26.083 de saúde na tabela inteira. O planejador viu um único truck_id nas estatísticas dessas tabelas. As contagens exatas maiores atingiram o limite de leitura imposto à sessão. Dias 1–4 também tiveram erro do conector ou atingiram o limite. Repetir a contagem completa em réplica e vincular a taxa de gravação à hora de ingestão. [Atividade diária](evidence/daily-samples.csv) · [Atividade acumulada por tabela](evidence/table-activity.csv)
+
+## Taxas e saturação
+
+Dois snapshots do PostgreSQL 17.11 em 08/12, de 14:01:44,883 a 14:09:37,484 UTC, deram as taxas abaixo. A auditoria também gera leituras e o intervalo inclui duas consultas de diagnóstico canceladas. São medidas do banco compartilhado naquele intervalo. Contadores de tuplas, blocos e transações têm unidades diferentes. [Snapshots](evidence/snapshots.csv) · [I/O por backend](evidence/postgres-io.csv)
+
+| Medida | Delta | Taxa por segundo |
+|---|---:|---:|
+| Transações confirmadas / revertidas | 839 / 2 | 1,775 / 0,004 |
+| INSERT / UPDATE / DELETE de tuplas | 43 / 113 / 26 | 0,091 / 0,239 / 0,055 |
+| Tuplas buscadas por índice / retornadas nos acessos | 117.797 / 386.192 | 249,3 / 817,2 |
+| Blocos lidos / hits de buffers | 669 / 191.776 | 1,42 / 405,79 |
+| WAL do cluster | 313.676 B | 664 B/s |
+| Bytes temporários do banco | 73.079.564 B | 154.633 B/s |
+
+Nas duas fotografias foram observados 15 backends de cliente, limite configurado de 60 e zero sessões esperando Lock. Há 30 mensagens contendo “lock timeout” nos logs de PostgreSQL da janela de 24 h. O dado instantâneo admite bloqueios curtos entre coletas. O reset de WAL foi em 07/11. O pg_stat_statements informa reset em 20/08. O banco retornou stats_reset nulo em pg_stat_database. Não dividir os totais entre essas origens como se fossem do mesmo período.
+
+O track_io_timing estava desligado e track_functions em none. pg_stat_io expôs contadores do PostgreSQL. Cache do sistema, writeback, checkpoints e armazenamento do provedor impedem converter esses contadores em IOPS faturados. Faltam CPU, RAM, latências e profundidade da fila do disco, saldo de burst e série de conexões máximas. Cruzar gráficos por minuto no fuso UTC com as janelas de incidentes, usando no mínimo um dia de operação e outro de baixa atividade. Um contador de 295 GB de temporários acumulados não é espaço simultaneamente ocupado. [Métricas do provedor](https://supabase.com/docs/guides/observability/inspect)
+
+## Consultas, índices e manutenção
+
+| Consulta ou operador | Observação | Consequência para o diagnóstico |
+|---|---|---|
+| Listagem de telemetry_samples por truck_id e seq decrescente, LIMIT/OFFSET | 158.743 chamadas, média 537,02 ms, 8.261.183 blocos lidos e 1,436 bilhão de hits acumulados. | O índice (truck_id, seq DESC) já existe e registrava 2 scans. Um EXPLAIN sem execução com LIMIT 100/OFFSET 0 escolheu esse índice. Identificar offset, projeção e plano histórico/reutilizado. Em réplica testar paginação por cursor e projeção estreita para valores reais de página. |
+| truckbox_multimedia_trip_field_v1 | 38.341 chamadas, média 1.350,39 ms, 51,78 milhões de ms totais e 44,80 GiB de blocos temporários escritos. A função referencia outra RPC de campo. | Medir ações internas, tamanho de resultado e sort/hash com EXPLAIN (ANALYZE, BUFFERS) só na réplica. Projetar resposta de estado atual com atualização incremental. |
+| truckbox_rolling_fuel_metrics | 160.119 chamadas, média 48,14 ms. A definição referencia o histórico de telemetria. | Separar tempo de espera da aplicação de CPU/IO do banco. Medir chamadas por sessão do painel e substituir releituras por agregação se preservar o resultado. |
+| Escrita de telemetry_samples via PostgREST | 105.694 chamadas, média 66,13 ms para uma assinatura de INSERT. Há cinco triggers de usuário associados à tabela. | Um é por instrução e quatro por linha. Dois têm condição no catálogo. Perfil por evento/trigger requer instrumentação na réplica. |
+
+As estatísticas de telemetry_samples indicam 8.538 scans sequenciais e 541.398.020 tuplas visitadas por esses scans. Isso não identifica a consulta responsável nem demonstra que toda varredura é dispensável. O catálogo contém dez índices nessa tabela. A comparação estrutural das chaves, método, ordem, classe, predicado, expressões e unicidade encontrou zero pares equivalentes nos schemas de aplicação examinados. Há índices com poucos scans, inclusive o de viagem/odômetro. Validar dependências de unicidade, idade do índice e consultas raras antes de considerar remoção. Colunas de json e filtros temporais devem ser testados com distribuição real.
+
+A tabela de telemetria apresentou 17.384 dead tuples e 249.597 vivas, cerca de 6,5% das vivas mais mortas. Último autovacuum observado em 25/11 e autoanalyze em 05/12. O catálogo registrou três autovacuums na tabela. Não há dados de duração/atraso suficientes para atribuir o incidente ao autovacuum. Comparar limiar absoluto + fator de escala × tamanho, progresso, transações antigas e páginas all-visible em réplica. [Manutenção por tabela](evidence/autovacuum.csv)
+
+## Execução repetida e Carga Alerta
+
+Foram inventariados 31 triggers explícitos e 146 assinaturas de função nos cinco schemas de aplicação. Só no schema public há 104 funções, 29 com execução no contexto do definidor. A auditoria dos privilégios precisa considerar grants da API, schema exposto e regras de identidade; contagem de funções privilegiadas não demonstra acesso indevido. Os checks de saúde, desempenho e segurança do serviço retornaram “complete” sem ocorrências de nível warning na consulta realizada. [Triggers](evidence/triggers.csv) · [Funções agrupadas por nome](evidence/functions.csv)
+
+telemetry_latest acumulou 49.438 updates, operation_state 47.889 e devices 13.501. ca_runs acumulou 8.366 inserts e 8.364 updates. ca_ingest_receipts acumulou 10.951 inserts e 10.949 updates na coleta posterior. A conta de gravações por dispositivo não é recuperável com exatidão de pg_stat_user_tables. Para o piloto, contar por produtor na admissão, medir efeitos por lote no worker e correlacionar com pg_stat_statements por família de consulta. Não gravar uma linha de métrica por sinal.
+
+Na janela de 07/12 13:55 a 08/12 13:55 UTC, o filtro literal de cancelamento por statement_timeout encontrou **248 mensagens** nos logs do PostgreSQL. PostgREST registrou 90 mensagens equivalentes e 78 menções a pool de conexões. As camadas podem registrar a mesma falha. Às 22 h UTC de 07/12 ocorreram 37 cancelamentos, 29 menções a invocação de Carga Alerta e 13 de ingestão na série horária. Às 02 h UTC foram 27, 10 e 4. O número de menções usa o nome da função na mensagem e depende da cobertura do log. Para testar causalidade, reproduzir em réplica as mesmas frequências com e sem o monitor, mantendo ingestão, consultas, dados e cache controlados, e comparar p95 e spill. [Série horária](evidence/hourly-load.csv) · [Mensagens por camada](evidence/locks-timeouts.csv)
+
+## Critério para investir em infraestrutura
+
+Primeiro medir com o perfil comercial previsto para cinco caminhões, incluindo leitura de painel, HERE e a carga concorrente de Carga Alerta. A réplica deve usar cardinalidade e índices da produção e preservar as distribuições sem identificadores privados. Validar resultados de viagem antes/depois, WAL por janela, IOPS/latência física, CPU sustentada e restauração de backup. Considerar mais compute ou disco somente se a configuração ajustada descumprir as metas com margem e a limitação física for observada. [Dimensionamento](CAPACITY_PLANNING.md) · [Custos](COST_ANALYSIS.md)
